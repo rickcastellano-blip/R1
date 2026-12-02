@@ -940,6 +940,11 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         bW = bW * 0.96
         If bC Mod 2 = 0 Then bX = pL + pW - insX - bW
     Next wq
+    If threeCol And bK = 3 Then                 ' a 3-column legend: snug, still 3 per row
+        bW = SnugLegend(ch, bW, 3)
+        If bC Mod 2 = 0 Then bX = pL + pW - insX - bW
+        ch.Legend.Left = bX
+    End If
     legCorner = bC
     Exit Sub
 
@@ -972,6 +977,7 @@ Outside:
             .IncludeInLayout = False
             .Width = lw
             .Height = lh
+            If threeCol And perRow = 3 Then lw = SnugLegend(ch, lw, 3)
             .Left = pL + (pW - lw) / 2
             If logoCorner = 5 And .Left < pL + logoW + 12 Then .Left = pL + logoW + 12
             .Top = pT + Px(extraH) - lh - LG_GAP_ABOVE
@@ -1032,6 +1038,33 @@ Outside:
     legCorner = 4
 Done:
 End Sub
+
+' Pulls a legend laid out in rows (horizontal layout) in, 3 % at a time, while
+' every entry stays on one line and the first row still holds perRow entries;
+' returns the width it ends at (Excel draws equal columns, sized generously).
+Private Function SnugLegend(ch As Chart, ByVal w As Double, ByVal perRow As Long) As Double
+    Dim t As Long, i As Long, inRow As Long, ok As Boolean
+    Dim hLo As Double, hHi As Double, hOne As Double, top1 As Double
+    On Error Resume Next
+    SnugLegend = w
+    For t = 1 To 15
+        ch.Legend.Width = w * 0.97
+        ch.Refresh
+        DoEvents
+        hLo = 0: hHi = 0: inRow = 0
+        top1 = ch.Legend.LegendEntries(1).Top
+        For i = 1 To ch.Legend.LegendEntries.Count
+            hOne = ch.Legend.LegendEntries(i).Height
+            If hLo = 0 Or hOne < hLo Then hLo = hOne
+            If hOne > hHi Then hHi = hOne
+            If Abs(ch.Legend.LegendEntries(i).Top - top1) < 1 Then inRow = inRow + 1
+        Next i
+        ok = (hLo > 0 And hHi < hLo * 1.5 And inRow = perRow And Abs(ch.Legend.Width - w * 0.97) <= 1)
+        If Not ok Then ch.Legend.Width = w: Exit For
+        w = w * 0.97
+        SnugLegend = w
+    Next t
+End Function
 
 ' Number of bars (with their labels) the legend box plus a 2 pt margin would cover.
 Private Function BarHits(ByVal lx As Double, ByVal ly As Double, ByVal lw As Double, _
