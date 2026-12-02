@@ -100,7 +100,8 @@ plot widens (height, text, lines and the left/right margins stay fixed). An empt
 pairs (light blue, light red, blue, red, dark blue, dark red, from the standard blue and red;
 just blue and red when there is only one pair), or darkening triplets (the same with gray as a
 third colour: light blue, light red, light gray, blue, red, gray, dark blue, dark red, black;
-just blue, red, gray for up to three series). Or pairs: each standard colour light then full (light
+just blue, red, gray for up to three series). With darkening triplets the legend (inside or above)
+always has 3 columns: one shade per row, one colour per column. Or pairs: each standard colour light then full (light
 blue, blue, light red, red, gray, black, ...). Or triplets: light, full, dark of each
 standard colour (light blue, blue, dark blue, light red, red, dark red, light gray, gray, black, ...). The legend is
 placed like the Line Graph's: a clear corner (1 or 2 columns, raising the axis a step if
