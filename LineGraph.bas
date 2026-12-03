@@ -43,7 +43,7 @@ Private Const LG_GAP_ABOVE   As Double = 6        ' gap between a logo above the
 ' =========================================================
 Sub GenerateLineGraph()
     Dim src As Range, tws As Worksheet, scope As Range, ur As Range
-    Dim cel As Range, tags As Collection, i As Long, nextTop As Double
+    Dim cel As Range, tags As Collection, i As Long, nextTop As Double, prevLeft As Double
 
     '--- 1. pick the range (you can switch workbooks in this dialog) --------
     On Error Resume Next
@@ -73,7 +73,7 @@ Sub GenerateLineGraph()
         Exit Sub
     End If
     For i = 1 To tags.Count
-        BuildLineGraph src, tws, scope, ur, tags(i), i, nextTop
+        BuildLineGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
     Next i
 End Sub
 
@@ -99,7 +99,9 @@ End Function
 ' or the end of the selection (xgrapher). Charts go to the right of the
 ' selection at the tag's row, below the previous chart if they'd overlap.
 Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As Range, _
-                           ByVal f As Range, ByVal gIdx As Long, ByRef nextTop As Double)
+                           ByVal f As Range, ByVal gIdx As Long, ByRef nextTop As Double, _
+                          ByRef prevLeft As Double)
+    Dim chL As Double, chT As Double
     Dim tagR As Long, tagC As Long
     Dim xC As Long, yC As Long, e1C As Long, e2C As Long, nameC As Long
     Dim r As Long, j As Long, lastR As Long, p As Long, endR As Long, stopC As Long
@@ -273,10 +275,14 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     clr = SeriesColors(scheme, nBlk)
 
     '--- 5. new chart (nothing existing is deleted) ------------------------
-    Set co = tws.ChartObjects.Add( _
-        Left:=tws.Cells(scope.Row, scope.Column + scope.Columns.Count).Left + 12, _
-        Top:=Application.Max(tws.Cells(tagR, 1).Top, nextTop), Width:=W, Height:=H)
-    nextTop = co.Top + H + 12
+    ' placed beside its own data: right of the graph's last column, level with
+    ' its tag; a chart in the same place as the one made before it in this run
+    ' goes below that one instead of on top of it
+    chL = tws.Cells(tagR, GraphRightCol(tws, tagR, tagC, lastR) + 1).Left + 12
+    chT = tws.Cells(tagR, 1).Top
+    If gIdx > 1 And Abs(chL - prevLeft) < W And chT < nextTop Then chT = nextTop
+    Set co = tws.ChartObjects.Add(Left:=chL, Top:=chT, Width:=W, Height:=H)
+    prevLeft = chL
     co.Name = "LineGraph_" & Format$(Now, "yyyymmdd_hhmmss") & "_" & gIdx
     co.Placement = xlFreeFloating
     Set ch = co.Chart
@@ -538,6 +544,7 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     If DO_LABELS And lblPos = LP_AUTO Then _
         ArrangeLabels ch, tws, nBlk, blkRow, rc, xC, yC, lblC, msz, useLine, xLog, yLog
     ch.Refresh                               ' draw the final layout now
+    nextTop = co.Top + co.Height + 12
     SaveFigure co                            ' PNG copy in FIG_DIR
 End Sub
 
@@ -706,6 +713,20 @@ Private Function HeaderCols(ws As Worksheet, ByVal hdrR As Long, ByVal c0 As Lon
         End Select
     Next c
     HeaderCols = (hE + hX + hN > 0)
+End Function
+
+' Rightmost column belonging to the graph tagged at (tagR, tagC): columns to
+' the right of the tag count up to the first one that is completely empty from
+' the header row down to row endR.
+Private Function GraphRightCol(ws As Worksheet, ByVal tagR As Long, ByVal tagC As Long, _
+                               ByVal endR As Long) As Long
+    Dim c As Long
+    GraphRightCol = tagC
+    If endR < tagR + 1 Then endR = tagR + 1
+    For c = tagC + 1 To tagC + 40
+        If Application.CountA(ws.Range(ws.Cells(tagR + 1, c), ws.Cells(endR, c))) = 0 Then Exit For
+        GraphRightCol = c
+    Next c
 End Function
 
 ' Round a size in points to whole screen pixels (0.75 pt at 96 dpi), so

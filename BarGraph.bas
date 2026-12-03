@@ -40,7 +40,7 @@ Private Const LABEL_FS      As Double = 10       ' default bar-label font size (
 
 Sub GenerateStrengthBarGraph()
     Dim src As Range, tws As Worksheet, scope As Range, ur As Range
-    Dim cel As Range, tags As Collection, i As Long, nextTop As Double
+    Dim cel As Range, tags As Collection, i As Long, nextTop As Double, prevLeft As Double
 
     '--- pick the range (you can switch workbooks in this dialog) ----------
     On Error Resume Next
@@ -74,7 +74,7 @@ Sub GenerateStrengthBarGraph()
     ' charts are stacked down the right of the selection, each no higher
     ' than its tag and never overlapping the one before
     For i = 1 To tags.Count
-        BuildBarGraph src, tws, scope, ur, tags(i), i, nextTop
+        BuildBarGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
     Next i
     src.Select
 End Sub
@@ -84,7 +84,9 @@ End Sub
 ' next bargraph tag in that column; without one, the data ends at that next
 ' tag or the end of the selection.
 Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As Range, _
-                          ByVal f As Range, ByVal gIdx As Long, ByRef nextTop As Double)
+                          ByVal f As Range, ByVal gIdx As Long, ByRef nextTop As Double, _
+                          ByRef prevLeft As Double)
+    Dim chL As Double, chT As Double
     Dim tagR As Long, tagC As Long, xlR As Long, xlC As Long, stopR As Long, cel As Range
     Dim labC As Long, valC As Long, errC As Long, nameC As Long
     Dim r As Long, i As Long, j As Long, lastR As Long, p As Long
@@ -219,9 +221,14 @@ Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As 
     wAX = Application.Max(0.25, Round(MAT_LINEW * sc, 2))
 
     '--- 6. new chart (nothing existing is deleted) ------------------------
-    Set co = tws.ChartObjects.Add( _
-        Left:=tws.Cells(scope.Row, scope.Column + scope.Columns.Count).Left + 12, _
-        Top:=Application.Max(tws.Cells(tagR, 1).Top, nextTop), Width:=W, Height:=H)
+    ' placed beside its own data: right of the graph's last column, level with
+    ' its tag; a chart in the same place as the one made before it in this run
+    ' goes below that one instead of on top of it
+    chL = tws.Cells(tagR, GraphRightCol(tws, tagR, tagC, lastR) + 1).Left + 12
+    chT = tws.Cells(tagR, 1).Top
+    If gIdx > 1 And Abs(chL - prevLeft) < W And chT < nextTop Then chT = nextTop
+    Set co = tws.ChartObjects.Add(Left:=chL, Top:=chT, Width:=W, Height:=H)
+    prevLeft = chL
     co.Name = "BarGraph_" & Format$(Now, "yyyymmdd_hhmmss") & "_" & gIdx
     co.Placement = xlFreeFloating
     Set ch = co.Chart
@@ -626,6 +633,20 @@ End Function
 ' for a label it has no position for (writing that back damages the file).
 Private Function OkPos(ByVal v As Double) As Boolean
     OkPos = (v > -1E+30 And v < 1E+30)
+End Function
+
+' Rightmost column belonging to the graph tagged at (tagR, tagC): columns to
+' the right of the tag count up to the first one that is completely empty from
+' the header row down to row endR.
+Private Function GraphRightCol(ws As Worksheet, ByVal tagR As Long, ByVal tagC As Long, _
+                               ByVal endR As Long) As Long
+    Dim c As Long
+    GraphRightCol = tagC
+    If endR < tagR + 1 Then endR = tagR + 1
+    For c = tagC + 1 To tagC + 40
+        If Application.CountA(ws.Range(ws.Cells(tagR + 1, c), ws.Cells(endR, c))) = 0 Then Exit For
+        GraphRightCol = c
+    Next c
 End Function
 
 ' Round a size in points to whole screen pixels (0.75 pt at 96 dpi), so
