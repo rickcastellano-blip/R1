@@ -540,7 +540,7 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     co.Width = W + Px(legExtraW): co.Height = H + Px(legExtraH)   ' wider/taller only for an outside legend
     AnchorLegend ch, legCorner, W, H, topShift   ' last, once nothing else will move
     If Not logoShp Is Nothing Then AnchorLogo ch, logoShp, logoCorner, H, logoW, logoH
-    If DO_LABELS And lblPos = LP_UPRIGHT Then RaiseLabels ch, nBlk, lblC, msz
+    If DO_LABELS And lblPos = LP_UPRIGHT Then RaiseLabels ch, tws, nBlk, blkRow, rc, xC, yC, lblC
     If DO_LABELS And lblPos = LP_AUTO Then _
         ArrangeLabels ch, tws, nBlk, blkRow, rc, xC, yC, lblC, msz, useLine, xLog, yLog
     ch.Refresh                               ' draw the final layout now
@@ -623,10 +623,11 @@ Private Sub AddPointLabels(ser As Series, lblRng As Range, fs As Double, ByVal l
         v = lblRng.Cells(i, 1).Value
         If IsError(v) Then
             ser.Points(i).HasDataLabel = False
-        ElseIf Len(Trim$(CStr(v))) = 0 Then
-            ser.Points(i).HasDataLabel = False
-        ElseIf Not (IsNum(xRng.Cells(i, 1).Value) And IsNum(yRng.Cells(i, 1).Value)) Then
-            ser.Points(i).HasDataLabel = False
+        ElseIf Len(Trim$(CStr(v))) = 0 Or _
+               Not (IsNum(xRng.Cells(i, 1).Value) And IsNum(yRng.Cells(i, 1).Value)) Then
+            ' linked: kept (empty, or with no point yet) so a note or value typed
+            ' in later shows up by itself; never moved by the macro
+            If Not linked Then ser.Points(i).HasDataLabel = False
         ElseIf Not linked Then
             ser.Points(i).DataLabel.Text = CStr(v)
         End If
@@ -1431,7 +1432,8 @@ End Sub
 ' as little as reads as upper right. Excel draws a leader line only for a
 ' label moved well away from its own spot, so these stay without one, while
 ' a label later dragged away by hand still gets one (leader lines stay on).
-Private Sub RaiseLabels(ch As Chart, ByVal n As Long, lblC() As Long, ByVal msz As Double)
+Private Sub RaiseLabels(ch As Chart, tws As Worksheet, ByVal n As Long, blkRow() As Long, _
+                        rc() As Long, ByVal xC As Long, ByVal yC As Long, lblC() As Long)
     Dim j As Long, i As Long
     On Error Resume Next
     ch.Refresh
@@ -1439,7 +1441,8 @@ Private Sub RaiseLabels(ch As Chart, ByVal n As Long, lblC() As Long, ByVal msz 
     For j = 1 To n
         If lblC(j) > 0 Then
             For i = 1 To ch.SeriesCollection(j).Points.Count
-                If ch.SeriesCollection(j).Points(i).HasDataLabel Then
+                If ch.SeriesCollection(j).Points(i).HasDataLabel And i <= rc(j) And _
+                   LabelReady(tws, blkRow(j) + i - 1, xC, yC, lblC(j)) Then
                     With ch.SeriesCollection(j).Points(i).DataLabel
                         .Position = xlLabelPositionRight
                         If OkPos(.Top) And OkPos(.Height) Then .Top = .Top - .Height * 0.4
@@ -1519,7 +1522,8 @@ Private Sub ArrangeLabels(ch As Chart, tws As Worksheet, ByVal n As Long, blkRow
         If lblC(j) > 0 Then
             ch.SeriesCollection(j).HasLeaderLines = False
             For i = 1 To ch.SeriesCollection(j).Points.Count
-                If ch.SeriesCollection(j).Points(i).HasDataLabel Then
+                If ch.SeriesCollection(j).Points(i).HasDataLabel And i <= rc(j) And _
+                   LabelReady(tws, blkRow(j) + i - 1, xC, yC, lblC(j)) Then
                     x = tws.Cells(blkRow(j) + i - 1, xC).Value: y = tws.Cells(blkRow(j) + i - 1, yC).Value
                     If IsNum(x) And IsNum(y) Then
                         If MapV(CDbl(x), xLo, xHi, xLog, pL, pW, False, ptx0) And _
@@ -1594,6 +1598,15 @@ NextLabel:
         End If
     Next j
 End Sub
+
+' True if the label in row r may be moved: its note isn't empty and its point
+' is drawn (X and Y are numbers). Empty or pointless labels stay where Excel
+' puts them.
+Private Function LabelReady(ws As Worksheet, ByVal r As Long, ByVal xC As Long, _
+                            ByVal yC As Long, ByVal lC As Long) As Boolean
+    If Len(CellText(ws.Cells(r, lC).Value)) = 0 Then Exit Function
+    LabelReady = IsNum(ws.Cells(r, xC).Value) And IsNum(ws.Cells(r, yC).Value)
+End Function
 
 ' True for an ordinary number: False for the "not a number" Excel can report
 ' for a label it has no position for (writing that back damages the file).

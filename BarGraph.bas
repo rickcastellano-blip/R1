@@ -467,7 +467,8 @@ Private Sub LiftBarLabels(ch As Chart, tws As Worksheet, ByVal n As Long, blkRow
                 For i = 1 To rc(j)
                     v = tws.Cells(blkRow(j) + i - 1, valC).Value
                     e = tws.Cells(blkRow(j) + i - 1, errC).Value
-                    If IsNum(v) And IsNum(e) Then
+                    If Len(CellText(tws.Cells(blkRow(j) + i - 1, lblC(j)).Value)) = 0 Then e = Empty
+                    If IsNum(v) And IsNum(e) Then          ' (an empty label is never moved)
                         If ch.SeriesCollection(j).Points(i).HasDataLabel Then
                             With ch.SeriesCollection(j).Points(i).DataLabel
                                 If pass = 1 Then
@@ -549,13 +550,16 @@ Private Sub AddBarLabels(ser As Series, lblRng As Range, ByVal vertLbl As Boolea
         .Font.Color = RGB(0, 0, 0)
     End With
 
-    ' error and blank cells get no label
+    ' error cells get no label. A blank cell keeps its (empty) label when the
+    ' labels are linked to the cells, so a note typed in later shows up by
+    ' itself; such a label is never moved by the macro (moving an empty label
+    ' is what once saved an impossible position and damaged a workbook)
     For i = 1 To Application.Min(lblRng.Rows.Count, ser.Points.Count)
         v = lblRng.Cells(i, 1).Value
         If IsError(v) Then
             ser.Points(i).HasDataLabel = False
         ElseIf Len(Trim$(CStr(v))) = 0 Then
-            ser.Points(i).HasDataLabel = False
+            If Not linked Then ser.Points(i).HasDataLabel = False
         ElseIf Not linked Then
             ser.Points(i).DataLabel.Text = lblRng.Cells(i, 1).Text   ' as displayed
         End If
