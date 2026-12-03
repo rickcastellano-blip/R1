@@ -1111,6 +1111,28 @@ Private Function BarHits(ByVal lx As Double, ByVal ly As Double, ByVal lw As Dou
     Next i
 End Function
 
+' Makes the legend tall enough for all its rows: Excel quietly leaves out
+' entries that don't fit (as when a 2-column legend gets fewer rows than it
+' needs), so the rows are counted from the entries per row and the height
+' raised to hold them all.
+Private Sub FitLegendHeight(ch As Chart)
+    Dim n As Long, i As Long, perRow As Long, rws As Long, top1 As Double, eh As Double, need As Double
+    On Error Resume Next
+    ch.Refresh
+    DoEvents
+    n = ch.Legend.LegendEntries.Count
+    If n < 2 Then Exit Sub
+    top1 = ch.Legend.LegendEntries(1).Top
+    For i = 1 To n
+        If Abs(ch.Legend.LegendEntries(i).Top - top1) < 1 Then perRow = perRow + 1
+        If ch.Legend.LegendEntries(i).Height > eh Then eh = ch.Legend.LegendEntries(i).Height
+    Next i
+    If perRow < 1 Or eh <= 0 Then Exit Sub
+    rws = -Int(-n / perRow)
+    need = rws * eh + 6
+    If ch.Legend.Height < need Then ch.Legend.Height = need
+End Sub
+
 ' Align the legend to its corner of the plot box as finally drawn (or beside
 ' it for corner 4), using the size Excel actually gave it.
 ' corner: 0 top-right, 1 top-left, 2 bottom-right, 3 bottom-left, 4 outside right.
@@ -1136,6 +1158,7 @@ Private Sub AnchorLegend(ch As Chart, ByVal corner As Long, ByVal W As Double, B
            Abs(ch.PlotArea.InsideWidth - Px(W - (1 - PA_WIDTH) * BaseW())) < 0.4 And _
            Abs(ch.PlotArea.InsideHeight - Px(PA_HEIGHT * H)) < 0.4 Then Exit For
     Next p
+    FitLegendHeight ch                      ' no entry left out
     With ch.Legend
         If corner = 5 Then                       ' above the plot, centred on it
             .Left = ch.PlotArea.InsideLeft + (ch.PlotArea.InsideWidth - .Width) / 2
