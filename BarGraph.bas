@@ -415,7 +415,7 @@ Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As 
     ' the legend outside the plot
     PlaceBarLegend ch, tws, W, H, nBlk, nRow, ch.ChartGroups(1).GapWidth, fsL * LG_LINESP, _
                    blkRow, rc, valC, errC, lblC, vertLbl, lblFs, ReadLegendAbove(), _
-                   ReadLegendForced(), ReadScheme() = "triplets" And nBlk >= 3, logoW, logoH, ReadLogoPos(), logoCorner, topBand, _
+                   ReadLegendForced(), GroupCols(ReadScheme(), nBlk), logoW, logoH, ReadLogoPos(), logoCorner, topBand, _
                    legCorner, legExtraW, legExtraH
     If legCorner = -1 Then ch.HasLegend = False         ' Buttons!L3 = off
     topShift = Px(topBand)                             ' logo / legend above: plot moves down
@@ -695,7 +695,7 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
                            ByVal lineH As Double, blkRow() As Long, rc() As Long, _
                            ByVal valC As Long, ByVal errC As Long, lblC() As Long, _
                            ByVal vertLbl As Boolean, ByVal lblFs As Double, ByVal legAbove As Boolean, _
-                           ByVal legForced As Boolean, ByVal threeCol As Boolean, ByVal logoW As Double, ByVal logoH As Double, _
+                           ByVal legForced As Boolean, ByVal gCols As Long, ByVal logoW As Double, ByVal logoH As Double, _
                            ByVal logoPos As String, ByRef logoCorner As Long, ByRef topBand As Double, _
                            ByRef legCorner As Long, ByRef extraW As Double, ByRef extraH As Double)
     Dim bx0() As Double, bx1() As Double, by0() As Double, by1() As Double, nB As Long
@@ -809,7 +809,7 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
     kMax = n: If kMax > 2 Then kMax = 2
     ' darkening triplets: always 3 columns, so each row holds one shade and
     ' each column one colour (inside corners and above alike)
-    kMin = 1: If threeCol Then kMin = 3: kMax = 3
+    kMin = 1: If gCols > 0 Then kMin = gCols: kMax = gCols
 
     ' room for the labels first: while a label (estimated size, above its
     ' error bar) would poke out of the top of the plot, raise the Y maximum a
@@ -880,7 +880,7 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         For k = kMin To kMax
             rws = -Int(-n / k)
             If k = 1 Then lw = eW + padW Else lw = k * eWh + (k - 1) * gapH + padW + 4
-            If k = 3 And ew3 > 2 Then lw = 3 * ew3 + 2 * gapH + padW + 4   ' measured, not estimated
+            If gCols > 0 And ew3 > 2 Then lw = k * ew3 + (k - 1) * gapH + padW + 4   ' measured, not estimated
             lh = rws * eH + padH + 1
             If lw <= pW - 2 * insX And lh <= pH - 2 * insY Then
                 For corner = 0 To 3                  ' 0 TR, 1 TL, 2 BR, 3 BL
@@ -924,7 +924,7 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         .Top = bY
     End With
     ' still wrapping (entries of uneven height): widen it, keeping its corner
-    For wq = 1 To IIf(threeCol, 2, 4)          ' (a 3-column legend only a little: wider could fit 4)
+    For wq = 1 To IIf(gCols > 0, 2, 4)         ' (a grouped legend only a little: wider could fit one more)
         ch.Refresh
         DoEvents
         hLo = 0: hHi = 0
@@ -982,10 +982,12 @@ Outside:
         perRow = Int((pW - padW - 4 + gapH) / (eWh + gapH))
         If perRow < 1 Then perRow = 1
         If perRow > n Then perRow = n
-        If threeCol And 3 * ew3 + 2 * gapH + padW + 4 <= pW And ew3 > 2 Then perRow = 3
+        If gCols > 0 And ew3 > 2 Then
+            If gCols * ew3 + (gCols - 1) * gapH + padW + 4 <= pW Then perRow = gCols
+        End If
         rws = -Int(-n / perRow)
         lw = perRow * eWh + (perRow - 1) * gapH + padW + 4
-        If threeCol And perRow = 3 Then lw = 3 * ew3 + 2 * gapH + padW + 4
+        If gCols > 0 And perRow = gCols Then lw = gCols * ew3 + (gCols - 1) * gapH + padW + 4
         lh = rws * eH + padH + 1
         If LG_GAP_ABOVE + lh + LG_GAP_ABOVE > topBand Then topBand = LG_GAP_ABOVE + lh + LG_GAP_ABOVE
         extraH = topBand
@@ -1366,6 +1368,16 @@ Private Sub AnchorLogo(ch As Chart, shp As Shape, ByVal corner As Long, ByVal le
     End With
 End Sub
 
+' Legend columns for the darkening schemes: 3 for triplets, 4 for quads (one
+' shade per row, one colour per column), when there are that many series;
+' 0 = no fixed column count.
+Private Function GroupCols(ByVal scheme As String, ByVal n As Long) As Long
+    Select Case scheme
+        Case "triplets": If n >= 3 Then GroupCols = 3
+        Case "quads":    If n >= 4 Then GroupCols = 4
+    End Select
+End Function
+
 Private Function ReadScheme() As String
     Dim ws As Worksheet
     ReadScheme = "standard"
@@ -1376,6 +1388,7 @@ Private Function ReadScheme() As String
     Select Case LCase$(CellText(ws.Range(SCHEME_CELL).Value))
         Case "darkening pairs": ReadScheme = "pairs"
         Case "darkening triplets": ReadScheme = "triplets"
+        Case "darkening quads": ReadScheme = "quads"
         Case "pairs": ReadScheme = "lightpairs"
         Case "triplets": ReadScheme = "lighttriplets"
     End Select
@@ -1390,6 +1403,10 @@ End Function
 '   of the colour. Gray is (72,72,72), light gray halfway to white, and the
 '   darkest is the standard black. A single pair / triplet (n up to 2 / 3) is
 '   just the middle row (blue, red, gray).
+'   quads    - darkening triplets plus the standard green: light blue, light
+'              red, light gray, light green, blue, red, gray, green, dark blue,
+'              dark red, black, dark green, repeating; one quad (n up to 4) is
+'              blue, red, gray, green.
 '   lightpairs - ("pairs") each standard colour as a light / full pair, in the
 '              standard order: light blue, blue, light red, red, gray, black,
 '              ..., repeating after 26; light = halfway to white
@@ -1403,9 +1420,13 @@ Private Function BarColors(scheme As String, n As Long) As Long()
 
     If n < 1 Then n = 1
     ReDim c(1 To n)
-    If scheme = "pairs" Or scheme = "triplets" Then
-        hues = Array(RGB(4, 65, 215), RGB(225, 0, 21), RGB(72, 72, 72))
-        If scheme = "pairs" Then k = 2 Else k = 3
+    If scheme = "pairs" Or scheme = "triplets" Or scheme = "quads" Then
+        hues = Array(RGB(4, 65, 215), RGB(225, 0, 21), RGB(72, 72, 72), RGB(23, 105, 14))
+        Select Case scheme
+            Case "pairs": k = 2
+            Case "triplets": k = 3
+            Case Else: k = 4
+        End Select
         ReDim pal(0 To 3 * k - 1)
         For i = 0 To k - 1
             hR = hues(i) And &HFF&
@@ -1415,7 +1436,7 @@ Private Function BarColors(scheme As String, n As Long) As Long()
             pal(k + i) = hues(i)
             pal(2 * k + i) = RGB(hR * 0.6, hG * 0.6, hB * 0.6)
         Next i
-        If k = 3 Then pal(8) = RGB(20, 20, 20)   ' gray darkens to the standard black
+        If k >= 3 Then pal(2 * k + 2) = RGB(20, 20, 20)   ' gray darkens to the standard black
         If n <= k Then                           ' a single group: the plain colours
             For i = 1 To n
                 c(i) = hues(i - 1)
