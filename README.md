@@ -54,6 +54,8 @@ Select a block containing one or more `graph` tags (also `graph linlog`, `graph 
   point labels in the first text column. Only columns up to the first column that is
   blank over all the graph's data rows are used, so a table beyond a blank column is
   never read as error bars or labels.
+- Both axes are fitted to the data and start at 0 only when that adds little (e.g. data
+  between 26 and 31 gives 25–32, not 0–40).
 - Settings are fixed cells on the **Buttons** sheet (if they move, the constants at the top
   of LineGraph must change):
 

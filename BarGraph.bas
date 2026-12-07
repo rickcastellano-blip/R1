@@ -1099,8 +1099,18 @@ Private Sub FitLegendHeight(ch As Chart)
     n = ch.Legend.LegendEntries.Count
     If n < 2 Then Exit Sub
     top1 = ch.Legend.LegendEntries(1).Top
+    ' entries per row: those after the first on its row, each further right
+    ' (an entry Excel left out can report the first row's position)
+    perRow = 1
+    For i = 2 To n
+        If Abs(ch.Legend.LegendEntries(i).Top - top1) < 1 And _
+           ch.Legend.LegendEntries(i).Left > ch.Legend.LegendEntries(i - 1).Left + 1 Then
+            perRow = perRow + 1
+        Else
+            Exit For
+        End If
+    Next i
     For i = 1 To n
-        If Abs(ch.Legend.LegendEntries(i).Top - top1) < 1 Then perRow = perRow + 1
         If ch.Legend.LegendEntries(i).Height > eh Then eh = ch.Legend.LegendEntries(i).Height
     Next i
     If perRow < 1 Or eh <= 0 Then Exit Sub
