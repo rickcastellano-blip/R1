@@ -875,7 +875,6 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         If logoCorner Mod 2 = 0 Then lgX = pL + pW - insX - logoW Else lgX = pL + insX
         If logoCorner < 2 Then lgY = pT + insY Else lgY = pT + pH - insY - logoH
     End If
-                " yMax=" & ch.Axes(xlValue).MaximumScale
 
     yHi0 = ch.Axes(xlValue).MaximumScale
     If ReadLegendOff() Then legCorner = -1: Exit Sub    ' no legend: only the label room
