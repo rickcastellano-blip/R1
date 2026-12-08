@@ -460,6 +460,13 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     End With
     On Error Resume Next
     ch.Axes(xlCategory).TickLabels.Offset = TICK_OFFSET
+    ' each axis crosses the other at its minimum, so the X axis stays at the
+    ' bottom and the Y axis at the left even when the data is all negative
+    ch.Axes(xlValue).Crosses = xlMinimum
+    ch.Axes(xlCategory).Crosses = xlMinimum
+    ' percent tick labels get enough decimals for the step (-12.5 %, not -13 %)
+    PctLabels ch.Axes(xlValue)
+    PctLabels ch.Axes(xlCategory)
     On Error GoTo 0
 
     '--- 9. legend --------------------------------------------------------
@@ -629,6 +636,22 @@ Private Sub AddPointLabels(ser As Series, lblRng As Range, fs As Double, ByVal l
             ser.Points(i).DataLabel.Text = CStr(v)
         End If
     Next i
+End Sub
+
+' An axis showing percentages (number format from the data) gets as many
+' decimals as its step needs, so labels like -12.5 % aren't rounded to -13 %.
+Private Sub PctLabels(ax As Axis)
+    Dim fmt As String, stp As Double, d As Long
+    On Error Resume Next
+    fmt = ax.TickLabels.NumberFormat
+    If InStr(fmt, "%") = 0 Or ax.ScaleType = xlScaleLogarithmic Then Exit Sub
+    stp = ax.MajorUnit * 100
+    If stp <= 0 Then Exit Sub
+    For d = 0 To 4
+        If Abs(Round(stp, d) - stp) < 0.000001 Then Exit For
+    Next d
+    If d > 4 Then d = 4
+    If d = 0 Then ax.TickLabels.NumberFormat = "0%" Else ax.TickLabels.NumberFormat = "0." & String(d, "0") & "%"
 End Sub
 
 ' Axis max rounded up to a nice value with <= 6 steps (same as the bar graph's;
