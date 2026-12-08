@@ -804,7 +804,10 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         On Error GoTo Done
         If eWh <= 0 Then eWh = eW
         ew3 = eWh + 2                            ' as Excel measured it (3-column legends)
-        If eWh < estE Then eWh = estE
+        ' Excel's own measure of the widest entry is exact unless it cut a long
+        ' name short (then it falls well under the estimate): use it, so a
+        ' 2-column legend isn't sized wider than it draws
+        If eWh >= 0.85 * estE Then eWh = eWh + 2 Else eWh = estE
         If gapH < 4 Or gapH > 40 Then gapH = 12
     End If
     kMax = n: If kMax > 2 Then kMax = 2
