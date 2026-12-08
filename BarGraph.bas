@@ -357,6 +357,7 @@ Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As 
     On Error Resume Next
     ch.Axes(xlCategory).TickLabels.Orientation = rot
     ch.Axes(xlCategory).TickLabels.Offset = TICK_OFFSET
+    ch.Axes(xlValue).TickLabels.NumberFormatLinked = True   ' follows the data cells' format
     On Error GoTo 0
 
     '--- 10. legend -------------------------------------------------------
