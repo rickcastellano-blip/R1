@@ -1019,7 +1019,7 @@ Outside:
         nm = ch.SeriesCollection(j).Name
         If Len(nm) > maxLen Then maxLen = Len(nm)
     Next j
-    lw = 30 + maxLen * fs * 0.52
+    lw = 30 + maxLen * fs * 0.64          ' Arial with capitals and digits runs ~0.6 em a character
     lh = n * fs * LG_LINESP + 12
     extraW = lw + 24
     extraH = topBand
