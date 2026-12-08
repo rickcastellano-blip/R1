@@ -809,6 +809,8 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         ' 2-column legend isn't sized wider than it draws
         If eWh >= 0.85 * estE Then eWh = eWh + 2 Else eWh = estE
         If gapH < 4 Or gapH > 40 Then gapH = 12
+        Debug.Print "LEG measure: w1=" & Format(w1, "0.0") & " h1=" & Format(h1, "0.0") & " eW=" & Format(eW, "0.0") & " eH=" & Format(eH, "0.0") & _
+                    " eWh=" & Format(eWh, "0.0") & " gapH=" & Format(gapH, "0.0") & " padW=" & Format(padW, "0.0") & " padH=" & Format(padH, "0.0") & " estE=" & Format(estE, "0.0")
     End If
     kMax = n: If kMax > 2 Then kMax = 2
     ' darkening triplets: always 3 columns, so each row holds one shade and
@@ -873,6 +875,10 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
         If logoCorner Mod 2 = 0 Then lgX = pL + pW - insX - logoW Else lgX = pL + insX
         If logoCorner < 2 Then lgY = pT + insY Else lgY = pT + pH - insY - logoH
     End If
+    Debug.Print "LEG plot: pL=" & Format(pL, "0.0") & " pT=" & Format(pT, "0.0") & " pW=" & Format(pW, "0.0") & " pH=" & Format(pH, "0.0") & _
+                " insX=" & Format(insX, "0.0") & " insY=" & Format(insY, "0.0") & " logoCorner=" & logoCorner & _
+                " logo=" & Format(lgX, "0.0") & "," & Format(lgY, "0.0") & " " & Format(logoW, "0.0") & "x" & Format(logoH, "0.0") & _
+                " yMax=" & ch.Axes(xlValue).MaximumScale
 
     yHi0 = ch.Axes(xlValue).MaximumScale
     If ReadLegendOff() Then legCorner = -1: Exit Sub    ' no legend: only the label room
@@ -892,11 +898,14 @@ Private Sub PlaceBarLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByV
                     If corner < 2 Then ly = pT + insY Else ly = pT + pH - insY - lh
                     hits = BarHits(lx, ly, lw, lh, nB, bx0, bx1, by0, by1, bL, nCat, _
                                    yLo, yHi, pL, pT, pW, pH)
+                    Debug.Print "LEG try: yMax=" & yHi & " k=" & k & " corner=" & corner & " box=" & Format(lx, "0.0") & "," & _
+                                Format(ly, "0.0") & " " & Format(lw, "0.0") & "x" & Format(lh, "0.0") & " barHits=" & hits;
                     If corner = logoCorner Then hits = 999   ' the logo's corner
                     If logoCorner >= 0 And logoCorner <= 3 Then  ' or reaching over the logo
                         If lx < lgX + logoW + 4 And lx + lw > lgX - 4 And _
                            ly < lgY + logoH + 4 And ly + lh > lgY - 4 Then hits = 999
                     End If
+                    Debug.Print " -> " & hits
                     sc = hits * 1000 + (k - 1) * 4 + corner
                     If sc < bSc Then
                         bSc = sc: bHits = hits: bK = k: bC = corner: bW = lw: bH = lh: bX = lx: bY = ly
