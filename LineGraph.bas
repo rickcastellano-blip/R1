@@ -1038,7 +1038,9 @@ Private Sub PlaceLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByVal 
         If (lineH / LG_LINESP) * (1.6 + 0.56 * nmLen) > estE Then _
             estE = (lineH / LG_LINESP) * (1.6 + 0.56 * nmLen)
     Next i
-    If eW < estE Then eW = estE
+    ' Excel's measurement is used unless it is far under the estimate (a long
+    ' name already cut short); the estimate runs ~15 % wide for short names
+    If eW < 0.6 * estE Then eW = estE Else eW = eW + 2
 
     ' Horizontal layout (used for 2 columns) spaces entries differently:
     ' measure its entry width and the step between neighbouring entries.
@@ -1063,7 +1065,7 @@ Private Sub PlaceLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByVal 
         ' Excel's own measure of the widest entry is exact unless it cut a long
         ' name short (then it falls well under the estimate): use it, so a
         ' 2-column legend isn't sized wider than it draws
-        If eWh >= 0.85 * estE Then eWh = eWh + 2 Else eWh = estE
+        If eWh >= 0.6 * estE Then eWh = eWh + 2 Else eWh = estE
         If gapH < 4 Or gapH > 40 Then gapH = 12
     End If
     kMax = n: If kMax > 2 Then kMax = 2          ' 1 or 2 columns
