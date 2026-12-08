@@ -8,7 +8,7 @@ Private Const MAT_FS_TICKS  As Double = 13.5     ' resize.m: axes FontSize
 Private Const MAT_FS_LABEL  As Double = 16       ' resize.m: x/ylabel FontSize
 Private Const MAT_LINEW     As Double = 0.5      ' MATLAB default line width
 Private Const CH_WIDTH_IN   As Double = 5        ' default figure width (in) when the Width cell is blank
-Private Const WIDTH_CELL    As String = "J3"     ' figure width in inches (1-20)
+Private Const WIDTH_CELL    As String = "G3"     ' figure width in inches (1-20)
 Private Const PA_LEFT       As Double = 0.1505   ' resize.m axes Position
 Private Const PA_TOP        As Double = 0.071
 Private Const PA_WIDTH      As Double = 0.8
@@ -24,15 +24,15 @@ Private Const GAP_GROUPED   As Long = 150
 Private Const SETTINGS_SHEET As String = "Buttons"
 Private Const FIG_DIR       As String = _
     "C:\Users\rcastellano\OneDrive - Chasm Advanced Materials\Performance Additives Team\General\Fig Pix"   ' PNG of every chart
-Private Const SCHEME_CELL    As String = "G3"
+Private Const SCHEME_CELL    As String = "F3"
 Private Const LABELDIR_CELL  As String = "H3"   ' bar labels: horiz or vert
 Private Const LABELFS_CELL   As String = "I3"   ' bar-label font size (pt); blank = LABEL_FS
-Private Const LEGOFF_CELL    As String = "L3"   ' "off" = no legend
-Private Const LOGOPOS_CELL   As String = "M3"   ' logo: auto, upper left/right, lower left/right, above
+Private Const LEGOFF_CELL    As String = "J3"   ' "off" = no legend
+Private Const LOGOPOS_CELL   As String = "L3"   ' logo: auto, upper left/right, lower left/right, above
 Private Const LOGO_DIR      As String = _
     "C:\Users\rcastellano\OneDrive - Chasm Advanced Materials\Performance Additives Team\Logos\External"
 Private Const LOGO_W        As Double = 90       ' default logo width (pt, 1.25 in); height keeps the picture's shape
-Private Const LOGOW_CELL    As String = "N3"   ' logo width in inches; blank = LOGO_W
+Private Const LOGOW_CELL    As String = "M3"   ' logo width in inches; blank = LOGO_W
 Private Const LEGOVER_CELL   As String = "K3"   ' legend that fits no corner: above / right (default); "force above" / "force right" skip the corners
 Private Const GAP_SINGLE    As Long = 80
 Private Const LABEL_FS      As Double = 10       ' default bar-label font size (pt, not scaled)
@@ -418,7 +418,7 @@ Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As 
                    blkRow, rc, valC, errC, lblC, vertLbl, lblFs, ReadLegendAbove(), _
                    ReadLegendForced(), GroupCols(ReadScheme(), nBlk), logoW, logoH, ReadLogoPos(), logoCorner, topBand, _
                    legCorner, legExtraW, legExtraH
-    If legCorner = -1 Then ch.HasLegend = False         ' Buttons!L3 = off
+    If legCorner = -1 Then ch.HasLegend = False         ' Buttons!J3 = off
     topShift = Px(topBand)                             ' logo / legend above: plot moves down
 
     On Error Resume Next
@@ -1173,7 +1173,7 @@ Private Sub AnchorLegend(ch As Chart, ByVal corner As Long, ByVal W As Double, B
     ch.Refresh
 End Sub
 
-' Buttons!G3: "darkening pairs" (any case); anything else, a blank cell or a
+' Buttons!F3: "darkening pairs" (any case); anything else, a blank cell or a
 ' missing sheet means standard.
 ' Bar-label direction from Buttons!H3: "vert" turns them upright, anything
 ' else (horiz, blank) leaves them horizontal.
@@ -1201,7 +1201,7 @@ Private Function ReadLabelSize() As Double
     End If
 End Function
 
-' Legend from Buttons!L3: "off" draws none (ReadLegendOff); overflow from Buttons!K3: "above" puts a legend that fits no corner
+' Legend from Buttons!J3: "off" draws none (ReadLegendOff); overflow from Buttons!K3: "above" puts a legend that fits no corner
 ' above the plot; anything else (right, blank) puts it to the right.
 Private Function ReadLegendOff() As Boolean
     Dim ws As Worksheet
@@ -1276,7 +1276,7 @@ Private Function FindLogoName(ws As Worksheet, ByVal tagR As Long, ByVal tagC As
     Next r
 End Function
 
-' Logo position from Buttons!M3: auto (also blank / anything else), upper
+' Logo position from Buttons!L3: auto (also blank / anything else), upper
 ' left, upper right, lower left, lower right or above.
 Private Function ReadLogoPos() As String
     Dim ws As Worksheet, v As String
@@ -1291,7 +1291,7 @@ Private Function ReadLogoPos() As String
     End Select
 End Function
 
-' Logo width from Buttons!N3 in inches (0.25-10); blank or not a number
+' Logo width from Buttons!M3 in inches (0.25-10); blank or not a number
 ' gives LOGO_W.
 Private Function ReadLogoWidth() As Double
     Dim ws As Worksheet, v As Variant
@@ -1307,7 +1307,7 @@ Private Function ReadLogoWidth() As Double
 End Function
 
 ' The logo picture LOGO_DIR\<name>.png / .jpg / .jpeg / .gif / .bmp, put in the
-' chart as wide as Buttons!N3 says (LOGO_W if blank), in its own proportions. Nothing if no such file.
+' chart as wide as Buttons!M3 says (LOGO_W if blank), in its own proportions. Nothing if no such file.
 Private Function AddLogo(ch As Chart, ByVal nm As String) As Shape
     Dim ext As Variant, f As String, img As Object, pic As Object, asp As Double, lw As Double
     For Each ext In Array(".png", ".jpg", ".jpeg", ".gif", ".bmp")

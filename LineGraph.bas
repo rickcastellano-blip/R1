@@ -9,7 +9,7 @@ Private Const MAT_LINEW     As Double = 0.5      ' MATLAB default line width
 Private Const MAT_PLOTW     As Double = 2        ' xgrapher: plot LineWidth
 Private Const MAT_MS        As Double = 18       ' xgrapher: ms (MarkerSize, MATLAB pts)
 Private Const CH_WIDTH_IN   As Double = 5        ' default figure width (in) when the Width cell is blank
-Private Const WIDTH_CELL    As String = "L7"     ' figure width in inches (1-20)
+Private Const WIDTH_CELL    As String = "G7"     ' figure width in inches (1-20)
 Private Const PA_LEFT       As Double = 0.1505   ' resize.m axes Position
 Private Const PA_TOP        As Double = 0.071
 Private Const PA_WIDTH      As Double = 0.8
@@ -26,19 +26,21 @@ Private Const SETTINGS_SHEET As String = "Buttons"
 Private Const FIG_DIR       As String = _
     "C:\Users\rcastellano\OneDrive - Chasm Advanced Materials\Performance Additives Team\General\Fig Pix"   ' PNG of every chart
 ' settings cells (fixed addresses) on that sheet
-Private Const LINE_CELL      As String = "F7"     ' 1 = connecting lines, 0 = markers only
-Private Const SCHEME_CELL    As String = "G7"     ' standard / stoplight / green->red
-Private Const MARKER_CELL    As String = "H7"     ' marker size in pt (2-72); blank = default
-Private Const LINEW_CELL     As String = "I7"     ' line + marker outline width in pt; blank = default
-Private Const LBLPOS_CELL    As String = "J7"     ' point labels: right, above, below, left, in, upper right or auto
+Private Const LINE_CELL      As String = "N7"     ' 1 = connecting lines, 0 = markers only
+Private Const SCHEME_CELL    As String = "F7"     ' standard / stoplight / green->red
+Private Const MARKER_CELL    As String = "O7"     ' marker size in pt (2-72); blank = default
+Private Const LINEW_CELL     As String = "P7"     ' line + marker outline width in pt; blank = default
+Private Const LBLPOS_CELL    As String = "H7"     ' point labels: right, above, below, left, in, upper right or auto
 Private Const LP_UPRIGHT     As Long = 9001       ' "upper right": not an Excel position; Right, then moved up
 Private Const LP_AUTO        As Long = 9002       ' "auto": each label where it collides least
-Private Const LBLFS_CELL     As String = "K7"     ' point-label font size in pt; blank = LABEL_FS
-Private Const LOGOPOS_CELL   As String = "M7"     ' logo: auto, upper left/right, lower left/right, above
+Private Const LEGOFF_CELL    As String = "J7"     ' "off" = no legend
+Private Const LEGOVER_CELL   As String = "K7"     ' legend that fits no corner: right (default) / above; "force right" / "force above" skip the corners
+Private Const LBLFS_CELL     As String = "I7"     ' point-label font size in pt; blank = LABEL_FS
+Private Const LOGOPOS_CELL   As String = "L7"     ' logo: auto, upper left/right, lower left/right, above
 Private Const LOGO_DIR       As String = _
     "C:\Users\rcastellano\OneDrive - Chasm Advanced Materials\Performance Additives Team\Logos\External"
 Private Const LOGO_W        As Double = 90       ' default logo width (pt, 1.25 in); height keeps the picture's shape
-Private Const LOGOW_CELL    As String = "N7"   ' logo width in inches; blank = LOGO_W
+Private Const LOGOW_CELL    As String = "M7"   ' logo width in inches; blank = LOGO_W
 Private Const LG_GAP_ABOVE   As Double = 6        ' gap between a logo above the plot and the plot (pt)
 ' =========================================================
 Sub GenerateLineGraph()
@@ -524,6 +526,7 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     PlaceLegend ch, tws, W, H, nBlk, fsL * LG_LINESP, msz, fsTx, useLine, xLog, yLog, _
                 blkRow, rc, xC, yC, IIf(hasE1, e1C, 0), lblC, lblPos, _
                 logoW, logoH, ReadLogoPos(), logoCorner, topBand, legCorner, legExtraW, legExtraH
+    If legCorner = -1 Then ch.HasLegend = False         ' Buttons!J7 = off
     topShift = Px(topBand)                       ' logo above: plot moves down
 
     On Error Resume Next
@@ -544,7 +547,7 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     On Error GoTo 0
     co.Width = W + Px(legExtraW): co.Height = H + Px(legExtraH)   ' wider/taller only for an outside legend
     AnchorLegend ch, legCorner, W, H, topShift   ' last, once nothing else will move
-    If Not logoShp Is Nothing Then AnchorLogo ch, logoShp, logoCorner, H, logoW, logoH
+    If Not logoShp Is Nothing Then AnchorLogo ch, logoShp, logoCorner, H, logoW, logoH, legCorner
     If DO_LABELS And lblPos = LP_UPRIGHT Then RaiseLabels ch, tws, nBlk, blkRow, rc, xC, yC, lblC
     If DO_LABELS And lblPos = LP_AUTO Then _
         ArrangeLabels ch, tws, nBlk, blkRow, rc, xC, yC, lblC, msz, useLine, xLog, yLog
@@ -1169,6 +1172,8 @@ Private Sub PlaceLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByVal 
 
     xHi0 = ch.Axes(xlCategory).MaximumScale
     yHi0 = ch.Axes(xlValue).MaximumScale
+    If ReadLegendOff() Then legCorner = -1: Exit Sub    ' Buttons!J7 = off: no legend
+    If ReadLegendForced() Then GoTo Outside             ' K7 "force ...": no corner search
 
     For iter = 0 To 5
         xLo = ch.Axes(xlCategory).MinimumScale: xHi = ch.Axes(xlCategory).MaximumScale
@@ -1281,12 +1286,43 @@ Private Sub PlaceLegend(ch As Chart, tws As Worksheet, ByVal W As Double, ByVal 
     Exit Sub
 
 Outside:
-    ' Too many entries, or no clear corner: the legend goes outside the plot
-    ' on the right (the chart is widened for it, and made taller if needed),
-    ' sized from the longest series name so names stay on one line.
-    Dim fs As Double, maxLen As Long, nm As String
+    ' Too many entries, or no clear corner: the legend goes outside the plot,
+    ' above it (Buttons!K7 = above / force above) or on the right (the chart
+    ' is widened for it, and made taller if needed), sized from the longest
+    ' series name so names stay on one line.
+    Dim fs As Double, maxLen As Long, nm As String, perRow As Long
     ch.Axes(xlCategory).MaximumScale = xHi0
     ch.Axes(xlValue).MaximumScale = yHi0
+
+    If ReadLegendAbove() Then
+        ' entries in rows as wide as the plot; the chart grows taller by the
+        ' legend's height and the plot moves down by the same amount
+        perRow = Int((pW - padW - 4 + gapH) / (eWh + gapH))
+        If perRow < 1 Then perRow = 1
+        If perRow > n Then perRow = n
+        rws = -Int(-n / perRow)
+        lw = perRow * eWh + (perRow - 1) * gapH + padW + 4
+        lh = rws * eH + padH + 1
+        If LG_GAP_ABOVE + lh + LG_GAP_ABOVE > topBand Then topBand = LG_GAP_ABOVE + lh + LG_GAP_ABOVE
+        extraH = topBand
+        ch.Parent.Height = H + Px(extraH)
+        For j = 1 To 2
+            With ch.PlotArea
+                .InsideLeft = pL: .InsideTop = pT + Px(extraH): .InsideWidth = pW: .InsideHeight = pH
+            End With
+        Next j
+        With ch.Legend
+            .Position = xlLegendPositionTop
+            .IncludeInLayout = False
+            .Width = lw
+            .Height = lh
+            .Left = pL + (pW - lw) / 2
+            If logoCorner = 5 And .Left < pL + logoW + 12 Then .Left = pL + logoW + 12
+            .Top = pT + Px(extraH) - lh - LG_GAP_ABOVE
+        End With
+        legCorner = 5
+        Exit Sub
+    End If
     fs = lineH / LG_LINESP
     For j = 1 To ch.SeriesCollection.Count
         nm = ch.SeriesCollection(j).Name
@@ -1687,7 +1723,40 @@ Private Function FindLogoName(ws As Worksheet, ByVal tagR As Long, ByVal tagC As
     Next r
 End Function
 
-' Logo position from Buttons!M7: auto (also blank / anything else), upper
+' Legend from Buttons!J7: "off" draws none (ReadLegendOff); overflow from Buttons!K7: "above" puts a legend that fits no corner
+' above the plot; anything else (right, blank) puts it to the right.
+Private Function ReadLegendOff() As Boolean
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Function
+    ReadLegendOff = (LCase$(CellText(ws.Range(LEGOFF_CELL).Value)) = "off")
+End Function
+
+Private Function ReadLegendAbove() As Boolean
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Function
+    Select Case LCase$(CellText(ws.Range(LEGOVER_CELL).Value))
+        Case "above", "force above": ReadLegendAbove = True
+    End Select
+End Function
+
+' Buttons!K7 "force right" / "force above": the legend goes outside the plot
+' straight away, without trying the corners.
+Private Function ReadLegendForced() As Boolean
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Function
+    ReadLegendForced = (Left$(LCase$(CellText(ws.Range(LEGOVER_CELL).Value)), 6) = "force ")
+End Function
+
+' Logo position from Buttons!L7: auto (also blank / anything else), upper
 ' left, upper right, lower left, lower right or above.
 Private Function ReadLogoPos() As String
     Dim ws As Worksheet, v As String
@@ -1702,7 +1771,7 @@ Private Function ReadLogoPos() As String
     End Select
 End Function
 
-' Logo width from Buttons!N7 in inches (0.25-10); blank or not a number
+' Logo width from Buttons!M7 in inches (0.25-10); blank or not a number
 ' gives LOGO_W.
 Private Function ReadLogoWidth() As Double
     Dim ws As Worksheet, v As Variant
@@ -1718,7 +1787,7 @@ Private Function ReadLogoWidth() As Double
 End Function
 
 ' The logo picture LOGO_DIR\<name>.png / .jpg / .jpeg / .gif / .bmp, put in the
-' chart as wide as Buttons!N7 says (LOGO_W if blank), in its own proportions. Nothing if no such file.
+' chart as wide as Buttons!M7 says (LOGO_W if blank), in its own proportions. Nothing if no such file.
 Private Function AddLogo(ch As Chart, ByVal nm As String) As Shape
     Dim ext As Variant, f As String, img As Object, pic As Object, asp As Double, lw As Double
     For Each ext In Array(".png", ".jpg", ".jpeg", ".gif", ".bmp")
@@ -1762,7 +1831,7 @@ End Function
 ' Puts the logo in its corner of the plot box as finally drawn (inset like
 ' the legend), or above the plot at its left edge (corner 5).
 Private Sub AnchorLogo(ch As Chart, shp As Shape, ByVal corner As Long, ByVal H As Double, _
-                       ByVal lgW As Double, ByVal lgH As Double)
+                       ByVal lgW As Double, ByVal lgH As Double, Optional ByVal legCorner As Long = 0)
     Dim insX As Double, insY As Double
     On Error Resume Next
     ' shapes in a chart stretch with it when the chart is resized (as for an
@@ -1777,6 +1846,9 @@ Private Sub AnchorLogo(ch As Chart, shp As Shape, ByVal corner As Long, ByVal H 
         If corner = 5 Then
             shp.Left = .InsideLeft
             shp.Top = .InsideTop - shp.Height - LG_GAP_ABOVE
+            If legCorner = 5 Then
+                If ch.Legend.Left < shp.Left + shp.Width + 12 Then ch.Legend.Left = shp.Left + shp.Width + 12
+            End If
         ElseIf corner >= 0 Then
             If corner Mod 2 = 0 Then shp.Left = .InsideLeft + .InsideWidth - insX - shp.Width _
                                 Else shp.Left = .InsideLeft + insX
@@ -1847,6 +1919,12 @@ Private Sub AnchorLegend(ch As Chart, ByVal corner As Long, ByVal W As Double, B
     Next p
     FitLegendHeight ch                      ' no entry left out
     With ch.Legend
+        If corner = 5 Then                   ' above the plot, centred on it
+            .Left = ch.PlotArea.InsideLeft + (ch.PlotArea.InsideWidth - .Width) / 2
+            .Top = ch.PlotArea.InsideTop - .Height - LG_GAP_ABOVE
+            ch.Refresh
+            Exit Sub
+        End If
         If corner = 4 Then                   ' outside, right of the plot
             .Left = ch.PlotArea.InsideLeft + ch.PlotArea.InsideWidth + 18
             .Top = ch.PlotArea.InsideTop

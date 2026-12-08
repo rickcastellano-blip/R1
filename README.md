@@ -56,30 +56,16 @@ Select a block containing one or more `graph` tags (also `graph linlog`, `graph 
   never read as error bars or labels.
 - Both axes are fitted to the data and start at 0 only when that adds little (e.g. data
   around 26–31 gives about 25–32, not 0–40).
-- Settings are fixed cells on the **Buttons** sheet (if they move, the constants at the top
-  of LineGraph must change):
-
-  | Cell | Setting |
-  |---|---|
-  | F7 | Line: 1 = connecting lines, 0 = markers only |
-  | G7 | Color scheme: standard, stoplight, green→red, darkening pairs (as the Bar Graph's), pairs (light/full of each standard colour: light blue, blue, light red, red, gray, black, ...) |
-  | H7 | Marker Size: points (2–72); blank = default |
-  | I7 | Line Width: points (0.25–10), line and marker outline; blank = default |
-  | J7 | Label Position: right (default), above, below, left, in (centred on the point), upper right, or auto (each label placed where it overlaps least: other labels, markers, lines, legend, logo) |
-  | K7 | Label font size: points (4–72); blank = 10 |
-  | M7 | Logo position: auto (default), upper left, upper right, lower left, lower right, above |
-  | N7 | Logo width in inches; blank = 1.25 |
-  | L7 | Width: figure width in inches (1–20); blank = 5. Only the plot widens: height, text, lines and the left/right margins stay fixed |
+- Settings: see **Graph settings** below (row 7 of the Buttons sheet).
 
 - The legend goes in a corner where it covers no data (1 or 2 columns, raising the axes a
-  step if needed), or outside the plot on the right when nothing fits.
+  step if needed), or outside the plot (right or above, per Legend Overflow) when nothing fits.
 - Point labels are kept inside the plot and off the legend (axes widened a step at a time).
 - Both graphs: no fill behind the figure, white behind the axes.
 - Logos (both graphs): a `logo` tag in the graph tag's column, below the tag with at most one
   fully empty row (name column to last header column) between it and the graph's rows, with the logo's name in the cell to its left, e.g. `CHASM | logo`. The picture
-  `<name>.png/.jpg` comes from the fixed `LOGO_DIR` (Logos\External), as wide as Buttons!N3 (bar) / N7 (line) in
-  inches (blank = 1.25 in). Position:
-  Buttons!M3 (bar) / M7 (line): `auto` takes the clearest inside corner (upper left first),
+  `<name>.png/.jpg` comes from the fixed `LOGO_DIR` (Logos\External), as wide as Logo Width in
+  inches (blank = 1.25 in). Logo Position: `auto` takes the clearest inside corner (upper left first),
   a named corner is used as given, `above` puts it over the plot; the legend never shares its
   corner and the axis is raised (within 2x) so data stays clear of it.
 - Both graphs save a PNG of every chart (`<sheet> <chart name>.png`) to the fixed folder
@@ -94,21 +80,37 @@ block; `#N/A` stays in it as a group with no bar. The series name is in the colu
 the tag, on the block's first row. The column right of the values holds ± errors; bar labels
 (data tags) are text in that column (then no error bars), or whatever is in the next
 column (text or numbers, shown as displayed), drawn above the error bars. Header tags `errorbar` and `note` in the row below the tag
-(right of the values) pick those columns instead, as in the Line Graph. **Buttons!H3** sets their direction: `horiz` (default) or `vert`; **Buttons!I3** their font size in points (blank = 10). **Buttons!L3** = `off` draws no legend. **Buttons!M3** places the logo (as M7 for the Line Graph). **Buttons!K3** says where a legend that fits no corner goes: `right` (default; the chart
-widens) or `above` (the chart grows taller and the plot moves down). `force right` / `force above` put the legend there
-always, without trying the corners. **Buttons!J3** sets the figure width in inches (blank = 5); only the
-plot widens (height, text, lines and the left/right margins stay fixed). An empty column stops the search. The colour scheme is
-**Buttons!G3**: standard (the xgrapher.m colour list, as in the Line Graph), or darkening
-pairs (light blue, light red, blue, red, dark blue, dark red, from the standard blue and red;
-just blue and red when there is only one pair), or darkening triplets (the same with gray as a
-third colour: light blue, light red, light gray, blue, red, gray, dark blue, dark red, black;
-just blue, red, gray for up to three series). Darkening quads adds the standard green as a fourth
-colour. With darkening triplets / quads the legend (inside or above) always has 3 / 4 columns:
-one shade per row, one colour per column. Or pairs: each standard colour light then full (light
-blue, blue, light red, red, gray, black, ...). Or triplets: light, full, dark of each
-standard colour (light blue, blue, dark blue, light red, red, dark red, light gray, gray, black, ...). The legend is
-placed like the Line Graph's: a clear corner (1 or 2 columns, raising the axis a step if
-needed), or outside the plot on the right.
+(right of the values) pick those columns instead, as in the Line Graph. An empty column stops
+the search. Colour schemes: standard (the xgrapher.m colour list, as in the Line Graph);
+darkening pairs (light blue, light red, blue, red, dark blue, dark red, from the standard blue
+and red; just blue and red when there is only one pair); darkening triplets (the same with
+gray as a third colour: light blue, light red, light gray, blue, red, gray, dark blue, dark
+red, black; just blue, red, gray for up to three series); darkening quads (adds the standard
+green as a fourth colour). With darkening triplets / quads the legend (inside or above) always
+has 3 / 4 columns: one shade per row, one colour per column. Pairs: each standard colour light
+then full (light blue, blue, light red, red, gray, black, ...). Triplets: light, full, dark of
+each standard colour. The legend is placed like the Line Graph's. Settings: see **Graph
+settings** below (row 3 of the Buttons sheet).
+
+## Graph settings (Buttons sheet)
+
+Fixed cells; row 2 / 6 hold the headings, row 3 the Bar Graph's values, row 7 the Line
+Graph's. The same setting is in the same column for both. If cells move, the constants at the
+top of BarGraph / LineGraph must change.
+
+| Col | Setting | Bar Graph (row 3) | Line Graph (row 7) |
+|---|---|---|---|
+| F | Color scheme | standard, darkening pairs, darkening triplets, darkening quads, pairs, triplets | standard, stoplight, green→red, darkening pairs, pairs |
+| G | Width (in) | figure width 1–20; blank = 5. Only the plot widens | same |
+| H | Labels | horiz (default) / vert | right (default), above, below, left, in, upper right, auto |
+| I | Label size (pt) | 4–72; blank = 10 | same |
+| J | Legend | on / off | same |
+| K | Legend overflow | right (default), above, force right, force above | same |
+| L | Logo position | auto (default), upper left, upper right, lower left, lower right, above | same |
+| M | Logo width (in) | 0.25–10; blank = 1.25 | same |
+| N | Line | – | TRUE / 1 = connecting lines, FALSE / 0 = markers only |
+| O | Marker size (pt) | – | 2–72; blank = default |
+| P | Line width (pt) | – | 0.25–10, line and marker outline; blank = default |
 
 ## RCPT
 
