@@ -64,7 +64,7 @@ Select a block containing one or more `graph` tags (also `graph linlog`, `graph 
 - Both graphs: no fill behind the figure, white behind the axes.
 - Logos (both graphs): a `logo` tag in the graph tag's column, below the tag with at most one
   fully empty row (name column to last header column) between it and the graph's rows, with the logo's name in the cell to its left, e.g. `CHASM | logo`. The picture
-  `<name>.png/.jpg` comes from the fixed `LOGO_DIR` (Logos\External), as wide as Logo Width in
+  `<name>.png/.jpg/.svg` comes from the fixed `LOGO_DIR` (Logos\External), as wide as Logo Width in
   inches (blank = 1.25 in). Logo Position: `auto` takes the clearest inside corner (upper left first),
   a named corner is used as given, `above` puts it over the plot; the legend never shares its
   corner and the axis is raised (within 2x) so data stays clear of it.

@@ -1795,18 +1795,19 @@ End Function
 ' chart as wide as Buttons!M7 says (LOGO_W if blank), in its own proportions. Nothing if no such file.
 Private Function AddLogo(ch As Chart, ByVal nm As String) As Shape
     Dim ext As Variant, f As String, img As Object, pic As Object, asp As Double, lw As Double
-    For Each ext In Array(".png", ".jpg", ".jpeg", ".gif", ".bmp")
+    For Each ext In Array(".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg")
         If Len(Dir(LOGO_DIR & "\" & nm & ext)) > 0 Then f = LOGO_DIR & "\" & nm & ext: Exit For
     Next ext
     If Len(f) = 0 Then
-        MsgBox "No logo file named '" & nm & "' (.png / .jpg) in" & vbCrLf & LOGO_DIR, vbExclamation
+        MsgBox "No logo file named '" & nm & "' (.png / .jpg / .svg) in" & vbCrLf & LOGO_DIR, vbExclamation
         Exit Function
     End If
     On Error Resume Next
     ' the picture's own proportions, from the file: WIA reads PNG / JPG / GIF /
     ' BMP sizes; LoadPicture (JPG / GIF / BMP) is the fallback
     asp = 0
-    Set img = CreateObject("WIA.ImageFile")
+    If LCase$(Right$(f, 4)) = ".svg" Then asp = SvgAspect(f)   ' a drawing: its size is in its text
+    If asp <= 0 Then Set img = CreateObject("WIA.ImageFile")
     If Not img Is Nothing Then
         img.LoadFile f
         If img.Width > 0 Then asp = img.Height / img.Width
@@ -1824,6 +1825,7 @@ Private Function AddLogo(ch As Chart, ByVal nm As String) As Shape
     lw = ReadLogoWidth()
     Set AddLogo = ch.Shapes.AddShape(msoShapeRectangle, 0, 0, lw, lw * asp)
     If AddLogo Is Nothing Then Exit Function
+    Err.Clear
     With AddLogo
         .Line.Visible = msoFalse
         .Fill.Visible = msoTrue
@@ -1831,6 +1833,49 @@ Private Function AddLogo(ch As Chart, ByVal nm As String) As Shape
         .LockAspectRatio = msoTrue
         .Name = "Logo"
     End With
+    If Err.Number <> 0 Then
+        ' this Excel can't fill a shape with the file (an .svg on some
+        ' versions): place it as a picture at its final size instead
+        AddLogo.Delete
+        Set AddLogo = Nothing
+        Err.Clear
+        Set AddLogo = ch.Shapes.AddPicture(f, msoFalse, msoTrue, 0, 0, lw, lw * asp)
+        If Not AddLogo Is Nothing Then AddLogo.LockAspectRatio = msoTrue: AddLogo.Name = "Logo"
+    End If
+End Function
+
+' Height / width of an .svg drawing, from its viewBox (or its width and
+' height attributes); 0 if neither can be read.
+Private Function SvgAspect(ByVal f As String) As Double
+    Dim ff As Integer, txt As String, i As Long, j As Long, p() As String
+    Dim w As Double, h As Double
+    On Error GoTo Fail
+    ff = FreeFile
+    Open f For Input As #ff
+    txt = Input$(Application.Min(LOF(ff), 4000), ff)
+    Close #ff
+    i = InStr(1, txt, "viewBox=", vbTextCompare)
+    If i > 0 Then
+        i = i + 9: j = InStr(i, txt, Mid$(txt, i - 1, 1))
+        p = Split(Application.Trim(Replace(Mid$(txt, i, j - i), ",", " ")), " ")
+        If UBound(p) >= 3 Then w = Val(p(2)): h = Val(p(3))
+    End If
+    If w <= 0 Or h <= 0 Then w = SvgAttr(txt, "width"): h = SvgAttr(txt, "height")
+    If w > 0 And h > 0 Then SvgAspect = h / w
+    Exit Function
+Fail:
+    On Error Resume Next
+    Close #ff
+End Function
+
+' A number attribute (width="120px" -> 120) from the <svg ...> tag text.
+Private Function SvgAttr(ByVal txt As String, ByVal nm As String) As Double
+    Dim i As Long, k As Long
+    k = InStr(1, txt, "<svg", vbTextCompare)
+    If k = 0 Then Exit Function
+    i = InStr(k, txt, " " & nm & "=", vbTextCompare)
+    If i = 0 Then Exit Function
+    SvgAttr = Val(Mid$(txt, i + Len(nm) + 3))
 End Function
 
 ' Puts the logo in its corner of the plot box as finally drawn (inset like
