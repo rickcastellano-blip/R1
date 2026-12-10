@@ -1455,9 +1455,24 @@ Private Function ReadScheme() As String
     End Select
 End Function
 
+' A colour moved toward white (s > 0: that fraction of the way) or toward
+' black (s < 0: darkened by that fraction); Shade(c, 0.5) is the "light" and
+' Shade(c, -0.4) the "dark" of the darkening schemes.
+Private Function Shade(ByVal clr As Long, ByVal sh As Double) As Long
+    Dim r As Double, g As Double, b As Double
+    r = clr And &HFF&: g = (clr \ &H100&) And &HFF&: b = (clr \ &H10000) And &HFF&
+    If sh >= 0 Then
+        Shade = RGB(r + (255 - r) * sh, g + (255 - g) * sh, b + (255 - b) * sh)
+    Else
+        Shade = RGB(r * (1 + sh), g * (1 + sh), b * (1 + sh))
+    End If
+End Function
+
 ' One fill colour per series (1..n).
 '   standard - the xgrapher.m color1 list (as Line Graph), repeating after 13
-'   pairs    - light blue, light red, blue, red, dark blue, dark red, repeating
+'   pairs    - light blue, light red, blue, red, dark blue, dark red, repeating;
+'              with four pairs (7-8 series) four shades: light and dark as
+'              here, two evenly between them
 '   triplets - light blue, light red, light gray, blue, red, gray,
 '              dark blue, dark red, black, repeating
 '   Blue and red are the standard ones; light = halfway to white, dark = 60 %
@@ -1477,7 +1492,7 @@ End Function
 '              darken, is light gray, gray, black as in darkening triplets
 Private Function BarColors(scheme As String, n As Long) As Long()
     Dim c() As Long, pal As Variant, hues As Variant, i As Long, k As Long
-    Dim hR As Long, hG As Long, hB As Long
+    Dim hR As Long, hG As Long, hB As Long, lv As Long
 
     If n < 1 Then n = 1
     ReDim c(1 To n)
@@ -1498,6 +1513,16 @@ Private Function BarColors(scheme As String, n As Long) As Long()
             pal(2 * k + i) = RGB(hR * 0.6, hG * 0.6, hB * 0.6)
         Next i
         If k >= 3 Then pal(2 * k + 2) = RGB(20, 20, 20)   ' gray darkens to the standard black
+        ' four pairs (7-8 series): four shades, the lightest and darkest as above
+        ' and two new ones evenly between them (blue, red; then repeating)
+        If k = 2 And n > 6 And n <= 8 Then
+            ReDim pal(0 To 7)
+            For i = 0 To 1
+                For lv = 0 To 3
+                    pal(2 * lv + i) = Shade(hues(i), 0.5 - 0.3 * lv)   ' +0.5, +0.2, -0.1, -0.4
+                Next lv
+            Next i
+        End If
         If n <= k Then                           ' a single group: the plain colours
             For i = 1 To n
                 c(i) = hues(i - 1)

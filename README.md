@@ -83,7 +83,8 @@ column (text or numbers, shown as displayed), drawn above the error bars. Header
 (right of the values) pick those columns instead, as in the Line Graph. An empty column stops
 the search. Colour schemes: standard (the xgrapher.m colour list, as in the Line Graph);
 darkening pairs (light blue, light red, blue, red, dark blue, dark red, from the standard blue
-and red; just blue and red when there is only one pair); darkening triplets (the same with
+and red; just blue and red when there is only one pair; with four pairs, four shades: the
+light and dark ones and two evenly between); darkening triplets (the same with
 gray as a third colour: light blue, light red, light gray, blue, red, gray, dark blue, dark
 red, black; just blue, red, gray for up to three series); darkening quads (adds the standard
 green as a fourth colour). With darkening triplets / quads the legend (inside or above) always
