@@ -1514,12 +1514,12 @@ Private Function BarColors(scheme As String, n As Long) As Long()
         Next i
         If k >= 3 Then pal(2 * k + 2) = RGB(20, 20, 20)   ' gray darkens to the standard black
         ' four pairs (7-8 series): four shades, the lightest and darkest as above
-        ' and two new ones evenly between them (blue, red; then repeating)
+        ' and two between them: a quarter of the way to white, and 20 % darker
         If k = 2 And n > 6 And n <= 8 Then
             ReDim pal(0 To 7)
             For i = 0 To 1
                 For lv = 0 To 3
-                    pal(2 * lv + i) = Shade(hues(i), 0.5 - 0.3 * lv)   ' +0.5, +0.2, -0.1, -0.4
+                    pal(2 * lv + i) = Shade(hues(i), Array(0.5, 0.25, -0.2, -0.4)(lv))
                 Next lv
             Next i
         End If
