@@ -43,6 +43,9 @@ Private Const LOGO_W        As Double = 90       ' default logo width (pt, 1.25 
 Private Const LOGOW_CELL    As String = "M7"   ' logo width in inches; blank = LOGO_W
 Private Const LG_GAP_ABOVE   As Double = 6        ' gap between a logo above the plot and the plot (pt)
 ' =========================================================
+
+Private ovr As Object                 ' this graph's own settings (ReadOverrides), or Nothing
+
 Sub GenerateLineGraph()
     Dim src As Range, tws As Worksheet, scope As Range, ur As Range
     Dim cel As Range, tags As Collection, i As Long, nextTop As Double, prevLeft As Double
@@ -153,6 +156,7 @@ Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As
     lastR = Application.Min(scope.Row + scope.Rows.Count - 1, ur.Row + ur.Rows.Count - 1)
     ' the graph's rows end at two fully empty rows (name column to last header column)
     lastR = Application.Min(lastR, GraphEndRow(tws, tagR, xC, lastR + 1))
+    Set ovr = ReadOverrides(tws, tagR, xC, lastR)   ' its own settings
     If lastR < tagR + 2 Then MsgBox "No data rows found below the tag.", vbExclamation: Exit Sub
 
     '--- 3. blocks = SERIES (blank X+Y pair separates blocks) ---------------
@@ -672,7 +676,7 @@ Private Function ReadWidthIn() As Double
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = ws.Range(WIDTH_CELL).Value
+    v = SettingValue("width", WIDTH_CELL)
     If IsNum(v) Then
         If CDbl(v) > 0 Then ReadWidthIn = Application.Min(20, Application.Max(1, CDbl(v)))
     End If
@@ -738,6 +742,47 @@ Private Function GraphRightCol(ws As Worksheet, ByVal tagR As Long, ByVal tagC A
     Next c
 End Function
 
+' Per-graph settings typed in the data block override the Buttons sheet:
+' below the graph's tag, in the tag's column, a setting's name (as the
+' Buttons headings: color scheme, width, labels, label size, legend, legend
+' overflow, logo position, logo width, line, marker size,
+' line width), with its value in the cell to
+' its left. They are read within the graph's rows (see GraphEndRow), so they
+' go right below the logo row (or the data) with no empty row before them.
+Private Function ReadOverrides(ws As Worksheet, ByVal tagR As Long, ByVal tagC As Long, _
+                               ByVal endR As Long) As Object
+    Dim d As Object, r As Long, t As String
+    If tagC < 2 Then Exit Function
+    Set d = CreateObject("Scripting.Dictionary")
+    For r = tagR + 2 To endR
+        t = LCase$(CellText(ws.Cells(r, tagC).Value))
+        t = Trim$(Replace(Replace(t, "(in)", ""), "(pt)", ""))
+        Select Case t
+            Case "colour scheme": t = "color scheme"
+            Case "label position", "label direction": t = "labels"
+            Case "font size", "label font size": t = "label size"
+        End Select
+        Select Case t
+            Case "color scheme", "width", "labels", "label size", "legend", "legend overflow", _
+                 "logo position", "logo width", "line", "marker size", "line width"
+                d(t) = ws.Cells(r, tagC - 1).Value
+        End Select
+    Next r
+    Set ReadOverrides = d
+End Function
+
+' A setting's value: the graph's own override if it has one, else the
+' Buttons sheet cell.
+Private Function SettingValue(ByVal key As String, ByVal cellAddr As String) As Variant
+    Dim ws As Worksheet
+    If Not ovr Is Nothing Then
+        If ovr.Exists(key) Then SettingValue = ovr(key): Exit Function
+    End If
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
+    If Not ws Is Nothing Then SettingValue = ws.Range(cellAddr).Value
+End Function
+
 ' Round a size in points to whole screen pixels (0.75 pt at 96 dpi), so
 ' Excel never has to round it differently from one chart to the next.
 Private Function Px(ByVal v As Double) As Double
@@ -774,12 +819,12 @@ Private Sub ReadSettings(ByRef useLine As Boolean, ByRef scheme As String, ByRef
     On Error GoTo 0
     If ws Is Nothing Then Exit Sub
 
-    v = ws.Range(LINE_CELL).Value
+    v = SettingValue("line", LINE_CELL)
     If IsNum(v) Then
         If CDbl(v) = 0 Then useLine = False
     End If
 
-    v = LCase$(CellText(ws.Range(SCHEME_CELL).Value))
+    v = LCase$(CellText(SettingValue("color scheme", SCHEME_CELL)))
     If v = "stoplight" Then
         scheme = "stoplight"
     ElseIf Left$(v, 5) = "green" Then
@@ -790,14 +835,14 @@ Private Sub ReadSettings(ByRef useLine As Boolean, ByRef scheme As String, ByRef
         scheme = "lightpairs"
     End If
 
-    v = ws.Range(MARKER_CELL).Value
+    v = SettingValue("marker size", MARKER_CELL)
     If IsNum(v) Then
         mSize = Round(CDbl(v), 0)
         If mSize < 2 Then mSize = 2
         If mSize > 72 Then mSize = 72            ' Excel's marker size range
     End If
 
-    v = ws.Range(LINEW_CELL).Value
+    v = SettingValue("line width", LINEW_CELL)
     If IsNum(v) Then
         lineW = CDbl(v)
         If lineW < 0.25 Then lineW = 0.25
@@ -805,7 +850,7 @@ Private Sub ReadSettings(ByRef useLine As Boolean, ByRef scheme As String, ByRef
     End If
 
     ' point-label position; "in" = centred on the point, text centred
-    Select Case LCase$(CellText(ws.Range(LBLPOS_CELL).Value))
+    Select Case LCase$(CellText(SettingValue("labels", LBLPOS_CELL)))
         Case "above": lblPos = xlLabelPositionAbove
         Case "below": lblPos = xlLabelPositionBelow
         Case "left":  lblPos = xlLabelPositionLeft
@@ -814,7 +859,7 @@ Private Sub ReadSettings(ByRef useLine As Boolean, ByRef scheme As String, ByRef
         Case "auto":  lblPos = LP_AUTO
     End Select
 
-    v = ws.Range(LBLFS_CELL).Value
+    v = SettingValue("label size", LBLFS_CELL)
     If IsNum(v) Then
         If CDbl(v) > 0 Then lblFs = Application.Min(72, Application.Max(4, CDbl(v)))
     End If
@@ -1736,7 +1781,7 @@ Private Function ReadLegendOff() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    ReadLegendOff = (LCase$(CellText(ws.Range(LEGOFF_CELL).Value)) = "off")
+    ReadLegendOff = (LCase$(CellText(SettingValue("legend", LEGOFF_CELL))) = "off")
 End Function
 
 Private Function ReadLegendAbove() As Boolean
@@ -1745,7 +1790,7 @@ Private Function ReadLegendAbove() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    Select Case LCase$(CellText(ws.Range(LEGOVER_CELL).Value))
+    Select Case LCase$(CellText(SettingValue("legend overflow", LEGOVER_CELL)))
         Case "above", "force above": ReadLegendAbove = True
     End Select
 End Function
@@ -1758,7 +1803,7 @@ Private Function ReadLegendForced() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    ReadLegendForced = (Left$(LCase$(CellText(ws.Range(LEGOVER_CELL).Value)), 6) = "force ")
+    ReadLegendForced = (Left$(LCase$(CellText(SettingValue("legend overflow", LEGOVER_CELL))), 6) = "force ")
 End Function
 
 ' Logo position from Buttons!L7: auto (also blank / anything else), upper
@@ -1770,7 +1815,7 @@ Private Function ReadLogoPos() As String
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = LCase$(CellText(ws.Range(LOGOPOS_CELL).Value))
+    v = LCase$(CellText(SettingValue("logo position", LOGOPOS_CELL)))
     Select Case v
         Case "upper left", "upper right", "lower left", "lower right", "above": ReadLogoPos = v
     End Select
@@ -1785,7 +1830,7 @@ Private Function ReadLogoWidth() As Double
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = ws.Range(LOGOW_CELL).Value
+    v = SettingValue("logo width", LOGOW_CELL)
     If IsNum(v) Then
         If CDbl(v) > 0 Then ReadLogoWidth = Application.Min(720, Application.Max(18, CDbl(v) * 72))
     End If

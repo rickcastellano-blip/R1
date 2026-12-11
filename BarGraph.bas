@@ -38,6 +38,8 @@ Private Const GAP_SINGLE    As Long = 80
 Private Const LABEL_FS      As Double = 10       ' default bar-label font size (pt, not scaled)
 ' =========================================================
 
+Private ovr As Object                 ' this graph's own settings (ReadOverrides), or Nothing
+
 Sub GenerateStrengthBarGraph()
     Dim src As Range, tws As Worksheet, scope As Range, ur As Range
     Dim cel As Range, tags As Collection, i As Long, nextTop As Double, prevLeft As Double
@@ -143,6 +145,7 @@ Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As 
     End If
     ' the graph's rows end at two fully empty rows (label column to last header column)
     lastR = Application.Min(lastR, GraphEndRow(tws, tagR, tagC, stopR))
+    Set ovr = ReadOverrides(tws, tagR, tagC, GraphEndRow(tws, tagR, tagC, stopR))   ' its own settings
     If lastR < tagR + 2 Then MsgBox "No data rows found below the tag in " & _
                                     f.Address(False, False) & ".", vbExclamation: Exit Sub
 
@@ -582,7 +585,7 @@ Private Function ReadWidthIn() As Double
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = ws.Range(WIDTH_CELL).Value
+    v = SettingValue("width", WIDTH_CELL)
     If IsNum(v) Then
         If CDbl(v) > 0 Then ReadWidthIn = Application.Min(20, Application.Max(1, CDbl(v)))
     End If
@@ -652,6 +655,46 @@ Private Function GraphRightCol(ws As Worksheet, ByVal tagR As Long, ByVal tagC A
         If Application.CountA(ws.Range(ws.Cells(tagR + 1, c), ws.Cells(endR, c))) = 0 Then Exit For
         GraphRightCol = c
     Next c
+End Function
+
+' Per-graph settings typed in the data block override the Buttons sheet:
+' below the graph's tag, in the tag's column, a setting's name (as the
+' Buttons headings: color scheme, width, labels, label size, legend, legend
+' overflow, logo position, logo width), with its value in the cell to
+' its left. They are read within the graph's rows (see GraphEndRow), so they
+' go right below the logo row (or the data) with no empty row before them.
+Private Function ReadOverrides(ws As Worksheet, ByVal tagR As Long, ByVal tagC As Long, _
+                               ByVal endR As Long) As Object
+    Dim d As Object, r As Long, t As String
+    If tagC < 2 Then Exit Function
+    Set d = CreateObject("Scripting.Dictionary")
+    For r = tagR + 2 To endR
+        t = LCase$(CellText(ws.Cells(r, tagC).Value))
+        t = Trim$(Replace(Replace(t, "(in)", ""), "(pt)", ""))
+        Select Case t
+            Case "colour scheme": t = "color scheme"
+            Case "label position", "label direction": t = "labels"
+            Case "font size", "label font size": t = "label size"
+        End Select
+        Select Case t
+            Case "color scheme", "width", "labels", "label size", "legend", "legend overflow", _
+                 "logo position", "logo width"
+                d(t) = ws.Cells(r, tagC - 1).Value
+        End Select
+    Next r
+    Set ReadOverrides = d
+End Function
+
+' A setting's value: the graph's own override if it has one, else the
+' Buttons sheet cell.
+Private Function SettingValue(ByVal key As String, ByVal cellAddr As String) As Variant
+    Dim ws As Worksheet
+    If Not ovr Is Nothing Then
+        If ovr.Exists(key) Then SettingValue = ovr(key): Exit Function
+    End If
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
+    If Not ws Is Nothing Then SettingValue = ws.Range(cellAddr).Value
 End Function
 
 ' Round a size in points to whole screen pixels (0.75 pt at 96 dpi), so
@@ -1188,7 +1231,7 @@ Private Function ReadVertLabels() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    ReadVertLabels = (LCase$(CellText(ws.Range(LABELDIR_CELL).Value)) = "vert")
+    ReadVertLabels = (LCase$(CellText(SettingValue("labels", LABELDIR_CELL))) = "vert")
 End Function
 
 ' Bar-label font size from Buttons!I3 (points, 4-72); blank or not a number
@@ -1200,7 +1243,7 @@ Private Function ReadLabelSize() As Double
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = ws.Range(LABELFS_CELL).Value
+    v = SettingValue("label size", LABELFS_CELL)
     If IsNum(v) Then
         If CDbl(v) > 0 Then ReadLabelSize = Application.Min(72, Application.Max(4, CDbl(v)))
     End If
@@ -1214,7 +1257,7 @@ Private Function ReadLegendOff() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    ReadLegendOff = (LCase$(CellText(ws.Range(LEGOFF_CELL).Value)) = "off")
+    ReadLegendOff = (LCase$(CellText(SettingValue("legend", LEGOFF_CELL))) = "off")
 End Function
 
 Private Function ReadLegendAbove() As Boolean
@@ -1223,7 +1266,7 @@ Private Function ReadLegendAbove() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    Select Case LCase$(CellText(ws.Range(LEGOVER_CELL).Value))
+    Select Case LCase$(CellText(SettingValue("legend overflow", LEGOVER_CELL)))
         Case "above", "force above": ReadLegendAbove = True
     End Select
 End Function
@@ -1236,7 +1279,7 @@ Private Function ReadLegendForced() As Boolean
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    ReadLegendForced = (Left$(LCase$(CellText(ws.Range(LEGOVER_CELL).Value)), 6) = "force ")
+    ReadLegendForced = (Left$(LCase$(CellText(SettingValue("legend overflow", LEGOVER_CELL))), 6) = "force ")
 End Function
 
 ' Last row of the graph whose tag is at (tagR, tagC): walking down from the
@@ -1290,7 +1333,7 @@ Private Function ReadLogoPos() As String
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = LCase$(CellText(ws.Range(LOGOPOS_CELL).Value))
+    v = LCase$(CellText(SettingValue("logo position", LOGOPOS_CELL)))
     Select Case v
         Case "upper left", "upper right", "lower left", "lower right", "above": ReadLogoPos = v
     End Select
@@ -1305,7 +1348,7 @@ Private Function ReadLogoWidth() As Double
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    v = ws.Range(LOGOW_CELL).Value
+    v = SettingValue("logo width", LOGOW_CELL)
     If IsNum(v) Then
         If CDbl(v) > 0 Then ReadLogoWidth = Application.Min(720, Application.Max(18, CDbl(v) * 72))
     End If
@@ -1446,7 +1489,7 @@ Private Function ReadScheme() As String
     Set ws = ThisWorkbook.Worksheets(SETTINGS_SHEET)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    Select Case LCase$(CellText(ws.Range(SCHEME_CELL).Value))
+    Select Case LCase$(CellText(SettingValue("color scheme", SCHEME_CELL)))
         Case "darkening pairs": ReadScheme = "pairs"
         Case "darkening triplets": ReadScheme = "triplets"
         Case "darkening quads": ReadScheme = "quads"

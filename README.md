@@ -113,6 +113,12 @@ top of BarGraph / LineGraph must change.
 | O | Marker size (pt) | – | 2–72; blank = default |
 | P | Line width (pt) | – | 0.25–10, line and marker outline; blank = default |
 
+**Per-graph overrides.** A graph can override any of these settings for itself: in the graph
+tag's column, below the logo row (or the data) with no empty row in between, write the
+setting's name (the heading above, e.g. `color scheme`, `width`, `legend overflow`; case and
+`(in)` / `(pt)` don't matter) and put the value in the cell to its left, e.g.
+`darkening pairs | color scheme`. One setting per row; rows not naming a setting are ignored.
+
 ## RCPT
 
 Imports a TTi CPX400DP logger CSV into the **RCPT** sheet, one row (and current chart) per

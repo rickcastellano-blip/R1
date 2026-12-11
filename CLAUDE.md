@@ -39,6 +39,8 @@ Read README.md first: it maps every button to its macro, Excel module, file and 
   Line Graph; F scheme, G width, H labels, I label size, J legend on/off, K legend overflow,
   L logo position, M logo width; Line only: N line, O marker size, P line width (table in
   README). If the user moves them, update the constants.
+  A graph's own override rows (setting name in the tag column, value to its left, inside
+  the graph's rows) win over these cells: every reader goes through `SettingValue`.
   Both graphs export a PNG of each chart to the fixed folder `FIG_DIR` (user's choice), and take logos from the fixed folder `LOGO_DIR`.
 - Numbers written into worksheet formulas go through `Num()` (locale-safe decimal point).
 
