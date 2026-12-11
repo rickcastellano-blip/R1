@@ -17,7 +17,8 @@ one macro, and the **Update** button next to it pulls that macro's module from t
 | (the Update buttons) | – | Updaters | `Updater.bas` | – |
 | Do not click | `DoNotClick` | Module7 | not in the repo | – |
 
-An Update button replaces exactly one module. The modules are self-contained except the
+**Bar Graph and Line Graph buttons do the same thing:** either one draws every `graph` and
+`bargraph` tag in the selection, each with the right module (the tag says which). An Update button replaces exactly one module. The modules are self-contained except the
 two recovered importers: **RCPT Recovered** and **NT492 Recovered** only read their file,
 then use the analysis in **RCPTImport** and **NTBuild492**. So analysis changes arrive with
 the RCPT / NT492 Update buttons and apply to both buttons of a pair; a recovered Update

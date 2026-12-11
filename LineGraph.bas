@@ -59,8 +59,8 @@ Sub GenerateLineGraph()
     End If
     Set src = Application.InputBox( _
         Prompt:="Switch to the workbook you want, then select/drag the data block." & vbCrLf & _
-                "The selection must include the 'graph' tag cell (one chart per tag).", _
-        Title:="Generate Line Graph", Type:=8)
+                "Every 'graph' and 'bargraph' tag in the selection makes its own chart.", _
+        Title:="Generate Graphs", Type:=8)
     On Error GoTo 0
     If src Is Nothing Then Exit Sub
     Set tws = src.Worksheet
@@ -68,18 +68,25 @@ Sub GenerateLineGraph()
     Set scope = Application.Intersect(src, ur)
     If scope Is Nothing Then MsgBox "That selection contains no data.", vbExclamation: Exit Sub
 
-    '--- 2. every graph tag in the selection makes its own chart (xgrapher) --
+    '--- 2. every graph / bargraph tag in the selection makes its own chart --
+    ' (either graph button takes both kinds: a bargraph tag is drawn by the
+    ' BarGraph module's BuildBarGraph, a graph tag here)
     Set tags = New Collection
     For Each cel In scope.Cells
-        If IsTag(cel.Value) Then tags.Add cel
+        If IsTag(cel.Value) Or LCase$(CellText(cel.Value)) = "bargraph" Then tags.Add cel
     Next cel
     If tags.Count = 0 Then
-        MsgBox "Could not find a cell containing 'graph' inside the selection.", vbExclamation
+        MsgBox "Could not find a 'graph' or 'bargraph' tag inside the selection.", vbExclamation
         Exit Sub
     End If
     For i = 1 To tags.Count
-        BuildLineGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
+        If LCase$(CellText(tags(i).Value)) = "bargraph" Then
+            BarGraph.BuildBarGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
+        Else
+            BuildLineGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
+        End If
     Next i
+    src.Select
 End Sub
 
 ' Empty cell, or a formula showing "" (not an error value such as #N/A).
@@ -103,7 +110,7 @@ End Function
 ' at two blank rows in the X/Y columns, the next graph tag in the X column,
 ' or the end of the selection (xgrapher). Charts go to the right of the
 ' selection at the tag's row, below the previous chart if they'd overlap.
-Private Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As Range, _
+Public Sub BuildLineGraph(src As Range, tws As Worksheet, scope As Range, ur As Range, _
                            ByVal f As Range, ByVal gIdx As Long, ByRef nextTop As Double, _
                           ByRef prevLeft As Double)
     Dim chL As Double, chT As Double

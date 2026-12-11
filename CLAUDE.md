@@ -21,9 +21,12 @@ Read README.md first: it maps every button to its macro, Excel module, file and 
   NTBuild492Recovered only read their file and name the sample, then call
   `RCPTImport.RCPTAnalyzeLog` / `NTBuild492.NT492AnalyzeLog`. Analysis changes go in
   RCPTImport / NTBuild492 only (arriving with their Update buttons). If a shared routine's
-  arguments change, tell the user to click both Update buttons. Otherwise no module calls
+  arguments change, tell the user to click both Update buttons.
+  Second exception: the two graph modules. Either graph button takes `graph` and `bargraph`
+  tags alike and hands each tag to `LineGraph.BuildLineGraph` or `BarGraph.BuildBarGraph`
+  (both `Public`, same arguments). If those arguments change, update both modules. Otherwise no module calls
   into another; helpers are `Private` and copied where needed (e.g. `NiceScale`, `IsNum`,
-  `CellText` in both graph modules). Only button macros and the two shared routines are
+  `CellText` in both graph modules). Only button macros, the two shared analysis routines and the two graph builders are
   `Public`.
 - **VBA is case-insensitive.** No two names in a procedure may differ only by case
   (`eh`/`eH` broke a compile), and no name may be a keyword in disguise (`oR` = `Or`).

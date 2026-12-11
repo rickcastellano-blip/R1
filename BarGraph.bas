@@ -53,8 +53,8 @@ Sub GenerateStrengthBarGraph()
     End If
     Set src = Application.InputBox( _
         Prompt:="Switch to the workbook you want, then select/drag the data block." & vbCrLf & _
-                "Every 'bargraph' tag in the selection makes its own chart.", _
-        Title:="Generate Bar Graph", Type:=8)
+                "Every 'graph' and 'bargraph' tag in the selection makes its own chart.", _
+        Title:="Generate Graphs", Type:=8)
     On Error GoTo 0
     If src Is Nothing Then Exit Sub
 
@@ -63,29 +63,43 @@ Sub GenerateStrengthBarGraph()
     Set scope = Application.Intersect(src, ur)
     If scope Is Nothing Then MsgBox "That selection contains no data.", vbExclamation: Exit Sub
 
-    ' every bargraph tag, in reading order (rows, then columns)
+    ' every graph / bargraph tag, in reading order (rows, then columns); either
+    ' graph button takes both kinds: a graph tag is drawn by the LineGraph
+    ' module's BuildLineGraph, a bargraph tag here
     Set tags = New Collection
     For Each cel In scope.Cells
-        If LCase$(CellText(cel.Value)) = "bargraph" Then tags.Add cel
+        If LCase$(CellText(cel.Value)) = "bargraph" Or IsLineTag(cel.Value) Then tags.Add cel
     Next cel
     If tags.Count = 0 Then
-        MsgBox "Could not find a cell containing 'bargraph' inside the selection.", vbExclamation
+        MsgBox "Could not find a 'graph' or 'bargraph' tag inside the selection.", vbExclamation
         Exit Sub
     End If
 
     ' charts are stacked down the right of the selection, each no higher
     ' than its tag and never overlapping the one before
     For i = 1 To tags.Count
-        BuildBarGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
+        If IsLineTag(tags(i).Value) Then
+            LineGraph.BuildLineGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
+        Else
+            BuildBarGraph src, tws, scope, ur, tags(i), i, nextTop, prevLeft
+        End If
     Next i
     src.Select
 End Sub
+
+' A Line Graph tag: graph, graph linlog, graph loglin or graph loglog.
+Private Function IsLineTag(v As Variant) As Boolean
+    Dim t As String
+    If VarType(v) <> vbString Then Exit Function
+    t = LCase$(Trim$(v))
+    IsLineTag = (t = "graph" Or t = "graph linlog" Or t = "graph loglin" Or t = "graph loglog")
+End Function
 
 ' One chart for the bargraph tag in f. Its xlabels tag is the first one below
 ' f in the same column (else anywhere in the selection below f) and before the
 ' next bargraph tag in that column; without one, the data ends at that next
 ' tag or the end of the selection.
-Private Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As Range, _
+Public Sub BuildBarGraph(src As Range, tws As Worksheet, scope As Range, ur As Range, _
                           ByVal f As Range, ByVal gIdx As Long, ByRef nextTop As Double, _
                           ByRef prevLeft As Double)
     Dim chL As Double, chT As Double
