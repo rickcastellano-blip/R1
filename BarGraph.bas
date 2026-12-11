@@ -1601,6 +1601,9 @@ Private Function BarColors(scheme As String, n As Long) As Long()
                     RGB(5, 66, 105), RGB(140, 87, 5), RGB(115, 5, 5), RGB(50, 21, 79), _
                     RGB(36, 186, 120), RGB(184, 93, 33), RGB(237, 143, 136), _
                     RGB(224, 219, 110), RGB(157, 162, 248))
+        ' standard: the third colour is the darkening triplets' gray (72,72,72)
+        ' rather than near-black, so dark bars stay readable
+        If scheme = "standard" Then pal(2) = RGB(72, 72, 72)
         If scheme = "lightpairs" Or scheme = "lighttriplets" Then
             If scheme = "lightpairs" Then i = 2 Else i = 3     ' colours per group
             hues = pal
