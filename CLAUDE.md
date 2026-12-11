@@ -38,9 +38,9 @@ Read README.md first: it maps every button to its macro, Excel module, file and 
 - Excel module names equal file names (BarGraph, LineGraph, RCPTImport, RCPTRecovered,
   NTBuild492, NTBuild492Recovered); keep the button macro names stable so existing button assignments work.
 - Graph settings are fixed cells on the Buttons sheet (no header search, by the user's
-  choice), the same column for the same setting in both graphs: row 3 = Bar Graph, row 7 =
-  Line Graph; F scheme, G width, H labels, I label size, J legend on/off, K legend overflow,
-  L logo position, M logo width; Line only: N line, O marker size, P line width (table in
+  choice), the same column for the same setting in both graphs: row 6 = Bar Graph, row 10 =
+  Line Graph; A scheme, B width, C labels, D label size, E legend on/off, F legend overflow,
+  G logo position, H logo width; Line only: I line, J marker size, K line width (table in
   README). If the user moves them, update the constants.
   A graph's own override rows (setting name in the tag column, value to its left, inside
   the graph's rows) win over these cells: every reader goes through `SettingValue`.

@@ -17,7 +17,7 @@ one macro, and the **Update** button next to it pulls that macro's module from t
 | (the Update buttons) | – | Updaters | `Updater.bas` | – |
 | Do not click | `DoNotClick` | Module7 | not in the repo | – |
 
-**Bar Graph and Line Graph buttons do the same thing:** either one draws every `graph` and
+**XGrapher** (either `GenerateStrengthBarGraph` or `GenerateLineGraph`; the two macros do the same thing): either one draws every `graph` and
 `bargraph` tag in the selection, each with the right module (the tag says which). An Update button replaces exactly one module. The modules are self-contained except the
 two recovered importers: **RCPT Recovered** and **NT492 Recovered** only read their file,
 then use the analysis in **RCPTImport** and **NTBuild492**. So analysis changes arrive with
@@ -57,7 +57,7 @@ Select a block containing one or more `graph` tags (also `graph linlog`, `graph 
   never read as error bars or labels.
 - Both axes are fitted to the data and start at 0 only when that adds little (e.g. data
   around 26–31 gives about 25–32, not 0–40).
-- Settings: see **Graph settings** below (row 7 of the Buttons sheet).
+- Settings: see **Graph settings** below (row 10 of the Buttons sheet).
 
 - The legend goes in a corner where it covers no data (1 or 2 columns, raising the axes a
   step if needed), or outside the plot (right or above, per Legend Overflow) when nothing fits.
@@ -92,27 +92,27 @@ green as a fourth colour). With darkening triplets / quads the legend (inside or
 has 3 / 4 columns: one shade per row, one colour per column. Pairs: each standard colour light
 then full (light blue, blue, light red, red, gray, black, ...). Triplets: light, full, dark of
 each standard colour. The legend is placed like the Line Graph's. Settings: see **Graph
-settings** below (row 3 of the Buttons sheet).
+settings** below (row 6 of the Buttons sheet).
 
 ## Graph settings (Buttons sheet)
 
-Fixed cells; row 2 / 6 hold the headings, row 3 the Bar Graph's values, row 7 the Line
+Fixed cells; row 5 / 9 hold the headings, row 6 the Bar Graph's values, row 10 the Line
 Graph's. The same setting is in the same column for both. If cells move, the constants at the
 top of BarGraph / LineGraph must change.
 
-| Col | Setting | Bar Graph (row 3) | Line Graph (row 7) |
+| Col | Setting | Bar Graph (row 6) | Line Graph (row 10) |
 |---|---|---|---|
-| F | Color scheme | standard, darkening pairs, darkening triplets, darkening quads, pairs, triplets | standard, stoplight, green→red, darkening pairs, pairs |
-| G | Width (in) | figure width 1–20; blank = 5. Only the plot widens | same |
-| H | Labels | horiz (default) / vert | right (default), above, below, left, in, upper right, auto |
-| I | Label size (pt) | 4–72; blank = 10 | same |
-| J | Legend | on / off | same |
-| K | Legend overflow | right (default), above, force right, force above | same |
-| L | Logo position | auto (default), upper left, upper right, lower left, lower right, above | same |
-| M | Logo width (in) | 0.25–10; blank = 1.25 | same |
-| N | Line | – | TRUE / 1 = connecting lines, FALSE / 0 = markers only |
-| O | Marker size (pt) | – | 2–72; blank = default |
-| P | Line width (pt) | – | 0.25–10, line and marker outline; blank = default |
+| A | Color scheme | standard, darkening pairs, darkening triplets, darkening quads, pairs, triplets | standard, stoplight, green→red, darkening pairs, pairs |
+| B | Width (in) | figure width 1–20; blank = 5. Only the plot widens | same |
+| C | Labels | horiz (default) / vert | right (default), above, below, left, in, upper right, auto |
+| D | Label size (pt) | 4–72; blank = 10 | same |
+| E | Legend | on / off | same |
+| F | Legend overflow | right (default), above, force right, force above | same |
+| G | Logo position | auto (default), upper left, upper right, lower left, lower right, above | same |
+| H | Logo width (in) | 0.25–10; blank = 1.25 | same |
+| I | Line | – | TRUE / 1 = connecting lines, FALSE / 0 = markers only |
+| J | Marker size (pt) | – | 2–72; blank = default |
+| K | Line width (pt) | – | 0.25–10, line and marker outline; blank = default |
 
 **Per-graph overrides.** A graph can override any of these settings for itself: in the graph
 tag's column, below the logo row (or the data) with no empty row in between, write the
