@@ -43,13 +43,22 @@ Private ovr As Object                 ' this graph's own settings (ReadOverrides
 Sub GenerateStrengthBarGraph()
     Dim src As Range, tws As Worksheet, scope As Range, ur As Range
     Dim cel As Range, tags As Collection, i As Long, nextTop As Double, prevLeft As Double
+    Dim wi As Long
 
     '--- pick the range (you can switch workbooks in this dialog) ----------
     On Error Resume Next
     ' clicked from XMaster: bring the most recently used other workbook window
     ' to the front, so the data is there to select
-    If ActiveWorkbook Is ThisWorkbook And Application.Windows.Count > 1 Then
-        ActiveWindow.ActivateNext
+    ' (Windows lists windows front to back; activating the second one keeps
+    ' XMaster just behind it, where ActivateNext would send it to the back)
+    If ActiveWorkbook Is ThisWorkbook Then
+        For wi = 2 To Application.Windows.Count
+            If Application.Windows(wi).Visible And _
+               Not Application.Windows(wi).Parent Is ThisWorkbook Then
+                Application.Windows(wi).Activate
+                Exit For
+            End If
+        Next wi
     End If
     Set src = Application.InputBox( _
         Prompt:="Switch to the workbook you want, then select/drag the data block." & vbCrLf & _
